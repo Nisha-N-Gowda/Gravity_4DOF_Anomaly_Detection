@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>GRAVITY ML Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --ink:#16202b; --muted:#5b6b7a; --line:#dde4ea;
+  --accent:#0e7c86; --accent-soft:#e2f1f2; --bad:#c93b3b; --bad-soft:#fbe9e9;
+  --amber:#b97a12; --good:#1e7d46;
+  --m0:#0e7c86; --m1:#3b6fd4; --m2:#b97a12; --m3:#8a4fb5;
+  --shadow:0 1px 2px rgba(22,32,43,.06),0 4px 14px rgba(22,32,43,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e141b; --panel:#16202b; --ink:#e8eef4; --muted:#93a5b5; --line:#263645;
+    --accent:#35b6c2; --accent-soft:#12333a; --bad:#f07070; --bad-soft:#3a1d1d;
+    --amber:#e0a53e; --good:#4cc38a;
+    --m0:#35b6c2; --m1:#6f9bf0; --m2:#e0a53e; --m3:#b983dd;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:"IBM Plex Mono",monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 56px}
+button{font:inherit;cursor:pointer;min-height:36px}
+
+/* header */
+header{padding:30px 0 6px}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:clamp(24px,4.2vw,38px);line-height:1.18;margin:8px 0 10px;font-weight:700;letter-spacing:-.01em;max-width:900px}
+.sub{color:var(--muted);max-width:820px;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;color:var(--muted);font-size:13.5px}
+.meta b{color:var(--ink);font-weight:600}
+
+/* sticky nav */
+nav{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px;margin-top:18px;
+  border-bottom:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:500;
+  padding:8px 13px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+nav a:hover{color:var(--ink);border-color:var(--line);background:var(--panel)}
+
+/* KPI cards */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:22px 0 6px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.kpi .v{font-family:"IBM Plex Mono",monospace;font-size:27px;font-weight:600;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:12.5px;margin-top:5px;line-height:1.4}
+.kpi.hero{background:var(--accent);border-color:var(--accent);color:#fff}
+.kpi.hero .l{color:rgba(255,255,255,.82)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi .v{font-size:23px}}
+
+section{margin-top:40px;scroll-margin-top:76px}
+h2{font-size:21px;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+.lede{color:var(--muted);margin:0 0 18px;max-width:840px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid2.wide{grid-template-columns:1.35fr 1fr}
+@media(max-width:860px){.grid2,.grid2.wide{grid-template-columns:1fr}}
+.panel h3{margin:0 0 4px;font-size:16px}
+.panel .note{color:var(--muted);font-size:13px;margin:0 0 14px}
+
+/* segmented + chips */
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:999px;font-size:13.5px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  padding:6px 12px;border-radius:999px;font-size:13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+/* method comparison */
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:760px){.methods{grid-template-columns:1fr}}
+.method{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;
+  padding:16px;color:var(--ink);box-shadow:var(--shadow);width:100%}
+.method[aria-pressed="true"]{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+.method .name{font-weight:700;font-size:15.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--accent);color:#fff;border-radius:999px;padding:3px 9px}
+.method .params{color:var(--muted);font-size:12.5px;margin:3px 0 12px;font-family:"IBM Plex Mono",monospace}
+.bar-row{display:grid;grid-template-columns:64px 1fr 44px;align-items:center;gap:9px;font-size:12.5px;margin-top:7px}
+.bar-row .bl{color:var(--muted)}
+.bar-track{height:9px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;background:var(--muted);transition:width .5s ease}
+.method[aria-pressed="true"] .bar-fill{background:var(--accent)}
+.bar-fill.f1{background:var(--amber)!important}
+.method[aria-pressed="true"] .bar-fill.f1{background:var(--accent)!important}
+.bar-row .bv{font-family:"IBM Plex Mono",monospace;text-align:right;font-weight:600}
+.verdict{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--accent-soft);font-size:14px}
+.verdict b{font-weight:700}
+
+/* confusion matrix */
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:stretch;max-width:430px}
+.cm .h{font-size:12px;color:var(--muted);text-align:center;align-self:end;padding-bottom:2px;font-weight:600}
+.cm .rh{font-size:12px;color:var(--muted);align-self:center;text-align:right;padding-right:6px;font-weight:600}
+.cm .cell{border-radius:12px;padding:14px 10px;text-align:center;border:1px solid var(--line)}
+.cm .cell .n{font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:600;line-height:1.15}
+.cm .cell .t{font-size:12px;color:var(--muted)}
+.cm .ok{background:var(--accent-soft)}
+.cm .miss{background:var(--bad-soft)}
+.cm .fp{background:var(--bad-soft)}
+.cm-stats{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.cm-stats b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:600}
+
+/* fault recall */
+.fault{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;text-align:left;
+  background:none;border:0;border-bottom:1px solid var(--line);padding:11px 4px;color:var(--ink)}
+.fault:last-of-type{border-bottom:0}
+.fault .fn{font-weight:600;font-size:14px}
+.fault .fr{font-family:"IBM Plex Mono",monospace;font-weight:600}
+.fault .track{grid-column:1/-1;height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.fault .fill{height:100%;background:var(--accent);border-radius:99px;transition:width .5s ease}
+.fault.weak .fill{background:var(--amber)}
+.fault[aria-pressed="true"]{background:var(--accent-soft);border-radius:10px}
+.fault .fd{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+
+/* scatter */
+.canvas-box{position:relative}
+canvas.scatter{width:100%;height:380px;display:block}
+@media(max-width:560px){canvas.scatter{height:300px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.tooltip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);
+  font-size:12px;font-family:"IBM Plex Mono",monospace;padding:5px 9px;border-radius:7px;
+  transform:translate(-50%,-140%);white-space:nowrap;opacity:0;transition:opacity .12s;z-index:5}
+.axis-note{color:var(--muted);font-size:12.5px;margin-top:6px}
+
+/* elbow */
+svg.chart{width:100%;height:auto;display:block}
+
+/* mode cards */
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:960px){.modes{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.modes{grid-template-columns:1fr}}
+.mode-card{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--mc);
+  border-radius:14px;padding:16px;box-shadow:var(--shadow);text-align:left;color:var(--ink);width:100%}
+.mode-card[aria-pressed="true"]{outline:2px solid var(--mc)}
+.mode-card h3{margin:0;font-size:15.5px}
+.mode-card .count{color:var(--muted);font-size:12.5px;margin:2px 0 12px}
+.mode-card dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:0;font-size:13px}
+.mode-card dt{color:var(--muted)}
+.mode-card dd{margin:0;font-family:"IBM Plex Mono",monospace;font-weight:600;text-align:right}
+
+/* tables */
+.table-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;
+  letter-spacing:.05em;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-family:"IBM Plex Mono",monospace}
+td .fname{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600}
+td .why{color:var(--muted);font-size:12.5px}
+
+/* dataset composition */
+.stack{display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.stack div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;
+  font-weight:600;min-width:0;overflow:hidden;white-space:nowrap}
+.comp-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 20px;margin-top:14px;font-size:13.5px;color:var(--muted)}
+.comp-legend b{color:var(--ink)}
+
+/* honesty + methods explainer */
+.honesty{border:1.5px dashed var(--amber);border-radius:16px;padding:18px 20px;background:var(--panel)}
+.honesty h3{margin:0 0 6px;font-size:15.5px}
+.honesty p{margin:0;color:var(--muted);font-size:14px;max-width:900px}
+.honesty b{color:var(--ink)}
+.explain{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:860px){.explain{grid-template-columns:1fr}}
+.explain .panel{padding:18px}
+.explain .idea{font-style:italic;color:var(--accent);font-weight:600;margin:0 0 8px}
+.explain p{margin:0 0 10px;font-size:14px;color:var(--muted)}
+.explain p b{color:var(--ink)}
+.explain .score{font-family:"IBM Plex Mono",monospace;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:640px){
+  .table-scroll{overflow-x:visible}
+  #features table{min-width:0}
+  #features thead{display:none}
+  #features tbody tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  #features tbody td{display:block;border:0;padding:2px 0;text-align:left}
+  #features tbody td.num{display:inline-block;margin-right:18px}
+  #features tbody td.num::before{content:attr(data-l) ": ";color:var(--muted);font-family:"IBM Plex Sans",sans-serif;font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Machine Learning · Open-Ended Project</div>
+  <h1>Unsupervised Anomaly Detection &amp; Operating-Mode Clustering of Pick-and-Place Cycles in the GRAVITY 4-DOF Electromagnet Robotic Arm</h1>
+  <p class="sub">Faulty cycles are flagged from their current and voltage signatures — with no labelled failure data — and normal cycles are grouped into the arm's four natural operating modes.</p>
+  <div class="meta">
+    <span><b>Nisha N Gowda</b> · 01FE24BAR016</span>
+    <span>Dept. of Automation &amp; Robotics, KLE Technological University</span>
+    <span>GRAVITY Mini Project Team 10</span>
+  </div>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#results">Results</a>
+  <a href="#methods">Method comparison</a>
+  <a href="#faults">Faults &amp; PCA</a>
+  <a href="#modes">Operating modes</a>
+  <a href="#features">Features &amp; data</a>
+  <a href="#how">How the methods work</a>
+</nav>
+
+<div class="kpis">
+  <div class="kpi hero"><div class="v">0.903</div><div class="l">F1-score — Isolation Forest, final model</div></div>
+  <div class="kpi"><div class="v">0.993</div><div class="l">Precision — 149 of 150 flags truly faulty</div></div>
+  <div class="kpi"><div class="v">0.828</div><div class="l">Recall — 149 of 180 faults caught</div></div>
+  <div class="kpi"><div class="v">1</div><div class="l">False alarm in 1,320 normal cycles</div></div>
+  <div class="kpi"><div class="v">1,500</div><div class="l">Cycles · 9 input features</div></div>
+  <div class="kpi"><div class="v">K = 4</div><div class="l">Operating modes found by elbow + K-Means</div></div>
+</div>
+
+<section id="results">
+  <h2>Headline result</h2>
+  <p class="lede">Isolation Forest flags the 10% most anomalous cycles (150 of 1,500) as an alert budget. Recall is capped by that budget itself: with 180 faulty cycles present, even perfect ranking could catch at most 150/180 = <b>0.833</b>. The achieved <b>0.828</b> is close to that ceiling — the model ranks faulty cycles at the top very well, and almost every flag deserves action.</p>
+  <div class="grid2 wide">
+    <div class="panel">
+      <h3>Confusion matrix — <span id="cmMethod">Isolation Forest</span></h3>
+      <p class="note">True labels are used only after prediction, to score the model. Pick a method below to update this matrix.</p>
+      <div class="cm" role="table" aria-label="Confusion matrix">
+        <div></div><div class="h">Predicted normal</div><div class="h">Predicted anomaly</div>
+        <div class="rh">Truly<br>normal</div>
+        <div class="cell ok"><div class="n" id="cmTN">1319</div><div class="t">true negatives</div></div>
+        <div class="cell fp"><div class="n" id="cmFP">1</div><div class="t">false alarms</div></div>
+        <div class="rh">Truly<br>anomalous</div>
+        <div class="cell miss"><div class="n" id="cmFN">31</div><div class="t">missed faults</div></div>
+        <div class="cell ok"><div class="n" id="cmTP">149</div><div class="t">faults caught</div></div>
+      </div>
+      <div class="cm-stats">
+        <span>Precision <b id="stP">0.993</b></span>
+        <span>Recall <b id="stR">0.828</b></span>
+        <span>F1 <b id="stF1">0.903</b></span>
+        <span>Cycles flagged <b id="stFlag">150</b></span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Why this matters for GRAVITY</h3>
+      <p class="note">Mapped to the project requirements.</p>
+      <table style="min-width:0">
+        <tr><td class="fname">FR3 / FR14</td><td>Verify attachment, detect failed picks — weak-grip recall <b>0.972</b> from the lift current delta alone, no extra sensor.</td></tr>
+        <tr><td class="fname">NFR15</td><td>Magnet overheating flagged at recall <b>0.944</b> from on-time + coil current — no temperature sensor fitted.</td></tr>
+        <tr><td class="fname">NFR3</td><td>Per-cycle pass/fail signal lets the controller count 15 consecutive clean cycles and retry instead of silently continuing.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="methods">
+  <h2>Method comparison</h2>
+  <p class="lede">Three unsupervised methods, same 9 features, same 10% alert budget — a fair comparison. Select a method to see its confusion matrix above and its story below.</p>
+  <div class="methods" id="methodCards"></div>
+  <div class="verdict" id="methodVerdict" aria-live="polite"></div>
+</section>
+
+<section id="faults">
+  <h2>Which faults are caught?</h2>
+  <p class="lede">Detection recall per fault type (36 cycles each, Isolation Forest). Click a fault to highlight its cycles in the PCA plot.</p>
+  <div class="grid2 wide">
+    <div class="panel">
+      <h3>Anomaly PCA — all 1,500 cycles</h3>
+      <p class="note">The 9 features compressed to 2 components (PC1 38.28%, PC2 22.16% of variance). PCA is only a 2-D view — the model itself works in the full 9-feature space, so points overlap here more than they do for the model.</p>
+      <div class="seg" role="group" aria-label="Colour points by">
+        <button id="viewPred" aria-pressed="true">Predicted</button>
+        <button id="viewTrue" aria-pressed="false">True label</button>
+      </div>
+      <div class="chips" id="faultChips"></div>
+      <div class="canvas-box">
+        <canvas class="scatter" id="anomalyCanvas" aria-label="Scatter plot of anomaly PCA"></canvas>
+        <div class="tooltip" id="anomalyTip"></div>
+      </div>
+      <div class="legend" id="anomalyLegend"></div>
+      <div class="axis-note">x: Principal Component 1 · y: Principal Component 2 · hover or tap a point for its label</div>
+    </div>
+    <div class="panel">
+      <h3>Recall by fault type</h3>
+      <p class="note">Strong, distinct signatures are caught almost completely; slip and voltage sag overlap normal behaviour.</p>
+      <div id="faultList"></div>
+    </div>
+  </div>
+</section>
+
+<section id="modes">
+  <h2>Operating modes</h2>
+  <p class="lede">K-Means on the 1,350 predicted-normal cycles, using pick radius + carry current + lift current delta. The elbow method selects K = 4 — light/heavy objects at compact/extended radii, found without labels and without payload mass (the arm cannot weigh the object). Click a mode card to highlight it in the cluster plot.</p>
+  <div class="modes" id="modeCards"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel">
+      <h3>Cluster PCA — 1,350 predicted-normal cycles</h3>
+      <p class="note">3 clustering features → PC1 68.97%, PC2 30.73% (99.70% of variance), so almost nothing is lost in this view.</p>
+      <div class="canvas-box">
+        <canvas class="scatter" id="clusterCanvas" aria-label="Scatter plot of cluster PCA"></canvas>
+        <div class="tooltip" id="clusterTip"></div>
+      </div>
+      <div class="legend" id="clusterLegend"></div>
+    </div>
+    <div class="panel">
+      <h3>Elbow method — choosing K</h3>
+      <p class="note">Inertia (within-cluster sum of squares) falls sharply up to K = 4, then improves only slowly. That bend is the elbow.</p>
+      <svg class="chart" id="elbowSvg" viewBox="0 0 520 340" role="img" aria-label="Elbow plot of inertia versus number of clusters"></svg>
+      <div class="axis-note" id="elbowNote">Hover a point for its inertia value.</div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <h2>Input features &amp; dataset</h2>
+  <p class="lede">Only measurable signals are kept — payload mass and object size are excluded because the arm cannot measure them (keeping them would be label leakage). Means below are computed from the dataset.</p>
+  <div class="panel" style="margin-bottom:14px">
+    <h3>Dataset composition — 1,500 cycles</h3>
+    <p class="note">1,320 normal cycles (330 per operating mode) + 180 anomalous cycles (36 per fault type, 12%).</p>
+    <div class="stack" id="compStack" role="img" aria-label="Stacked bar of dataset composition"></div>
+    <div class="comp-legend" id="compLegend"></div>
+  </div>
+  <div class="panel">
+    <h3>The 9 input features</h3>
+    <p class="note">Every feature traces to a fitted sensor or the controller — mainly INA219 current/voltage monitoring, which is why most features are current-based.</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Feature</th><th>Measured by</th><th>Why it is kept</th><th class="num">Normal mean</th><th class="num">Anomalous mean</th></tr></thead>
+      <tbody id="featureRows"></tbody>
+    </table>
+    </div>
+  </div>
+  <div class="honesty" style="margin-top:14px">
+    <h3>Honesty note — synthetic data</h3>
+    <p>GRAVITY has no measured cycle logs yet, so this is a <b>physics-informed synthetic dataset</b> generated from the project's own design parameters (8.6 s nominal cycle, 185 mm stations, payload up to 150 g, SER0066 torque constant 7 kgf·cm/A, modelling-v3 joint torques). Ground-truth labels exist in the file but are used <b>only for evaluation after prediction</b>, never for training — the method is completely unsupervised. Scores validate the pipeline, not hardware performance, and will be lower on real logs; the same code accepts real INA219 logs exported with the same column names.</p>
+  </div>
+</section>
+
+<section id="how">
+  <h2>How the three methods work</h2>
+  <p class="lede">All three are unsupervised — none is shown which cycles are faulty. Each learns what "normal" looks like in a different way.</p>
+  <div class="explain">
+    <div class="panel">
+      <h3>Isolation Forest</h3>
+      <p class="idea">"Anomalies are easy to isolate."</p>
+      <p>300 random trees repeatedly pick a random feature and split value, cutting the data until every cycle is alone. A normal cycle sits in a crowded region and needs <b>many cuts</b> to isolate; a faulty cycle sits far away and is isolated in <b>very few cuts</b>. The average cut count is the anomaly score.</p>
+      <p>It wins here because it measures "how different is this cycle?" directly, regardless of mode shape or density.</p>
+      <div class="score">F1 0.903 · 1 false alarm — <b>final model</b></div>
+    </div>
+    <div class="panel">
+      <h3>Local Outlier Factor</h3>
+      <p class="idea">"Anomalies live in emptier neighbourhoods."</p>
+      <p>For each cycle it measures the density around its 50 nearest neighbours and compares it with the neighbours' own densities. A cycle in a sparse region surrounded by dense regions scores high.</p>
+      <p>It struggles here because the four operating modes have <b>different densities</b> — a normal cycle from a sparse mode looks like an outlier.</p>
+      <div class="score">F1 0.794 · 19 false alarms</div>
+    </div>
+    <div class="panel">
+      <h3>One-Class SVM</h3>
+      <p class="idea">"Draw one boundary around normal."</p>
+      <p>It learns a curved boundary (RBF kernel) enclosing the normal cycles; anything outside is anomalous. <span class="mono">nu = 0.10</span> sets the same 10% alert budget.</p>
+      <p>It is weakest because normal behaviour is <b>four separate mode shapes</b>, not one blob — one boundary also encloses the empty space between modes, where faults can hide.</p>
+      <div class="score">F1 0.701 · 35 false alarms</div>
+    </div>
+  </div>
+  <p class="lede" style="margin-top:16px">Plus two supporting tools from the lab: <b>elbow method + K-Means</b> group normal cycles into operating modes, and <b>PCA</b> compresses features to 2-D purely so results can be plotted — neither is used to train the anomaly model.</p>
+</section>
+
+<footer>
+  Results computed from <span class="mono">gravity_cycles.csv</span> (1,500 cycles) with the lab-style program — Isolation Forest (300 trees, contamination 0.10, random_state 42), Local Outlier Factor (50 neighbours), One-Class SVM (RBF, nu 0.10), elbow + K-Means (K = 4), PCA for visualisation. Scatter points are the actual computed PCA coordinates of every cycle.
+</footer>
+
+</div>
+<script>
+"use strict";
+const PTS = {"a":[[0.99,-0.56,0,0,0],[-1.46,-1.09,0,1,2],[-1.9,-1.04,0,0,0],[2.62,-0.44,0,0,0],[-0.78,-0.51,0,0,0],[0.29,0.24,0,0,0],[1.54,-0.47,0,0,0],[0.25,-1.47,0,0,0],[2.11,0.26,0,0,0],[-1.14,-1.54,0,0,0],[-0.16,-0.03,0,0,0],[1.4,2.53,1,1,4],[0.07,-0.91,0,0,0],[-1.21,0.74,1,1,2],[-1.86,-1.31,0,0,0],[2.36,-0.45,0,0,0],[1.51,6.28,1,1,5],[2.02,-0.61,0,0,0],[-0.4,-1.18,0,0,0],[-2.73,-0.98,0,0,0],[2.63,0.18,0,0,0],[1.27,-0.98,0,0,0],[2.01,-0.41,0,0,0],[0.78,-0.03,0,0,0],[5.93,1.03,1,1,3],[-0.74,-0.16,0,0,0],[0.77,2.4,0,1,4],[-2.03,4.05,0,1,5],[1.73,-0.51,0,0,0],[2.33,-1.36,0,0,0],[2.46,-0.93,0,0,0],[-0.73,-0.95,0,0,0],[0.31,0.78,0,0,0],[1.25,0.0,0,0,0],[-2.59,-1.67,0,0,0],[-0.01,-0.84,0,0,0],[0.88,-1.03,0,0,0],[0.77,-0.37,0,0,0],[2.36,0.1,0,0,0],[-2.38,-0.33,0,0,0],[-0.89,-0.5,0,1,2],[0.48,-0.81,0,0,0],[-1.84,5.55,1,1,1],[-1.23,0.57,0,0,0],[2.5,-0.88,0,0,0],[0.33,-0.3,0,0,0],[1.29,-2.06,0,0,0],[-1.36,-0.57,0,0,0],[0.43,-0.63,0,0,0],[1.75,-0.46,0,0,0],[-1.41,-0.51,0,0,0],[-0.08,0.15,0,0,0],[1.14,0.39,0,0,0],[2.37,0.85,0,0,0],[-0.38,-1.38,0,0,0],[-0.58,-0.52,0,0,0],[-1.99,-0.42,0,0,0],[0.05,-2.01,0,0,0],[-2.27,-0.28,0,0,0],[-0.04,-0.12,0,0,0],[-0.67,-0.92,0,0,0],[1.25,0.24,0,0,0],[-1.28,-0.23,0,0,0],[-2.58,-1.06,0,0,0],[-0.86,0.53,0,0,0],[-0.16,0.35,0,0,0],[-0.68,0.14,0,0,0],[3.72,-1.43,0,0,0],[1.75,-0.53,0,0,0],[-2.02,-0.01,0,0,0],[-1.1,-0.47,0,0,0],[-1.61,-0.22,0,0,0],[-0.31,-0.61,0,0,0],[-2.37,-0.65,0,0,0],[-0.3,-0.28,0,0,0],[-4.02,4.95,1,1,1],[-0.24,0.21,0,0,0],[-0.56,0.21,0,0,0],[-0.67,-0.01,0,0,0],[-0.09,-0.21,0,0,0],[3.29,-0.84,0,0,0],[-0.74,-0.94,0,0,0],[-1.24,-1.22,0,0,0],[-2.07,0.14,0,0,0],[0.24,-0.54,0,0,0],[-2.35,-0.02,0,0,0],[1.62,-0.26,0,0,0],[0.19,-0.81,0,0,0],[-0.24,0.03,0,0,0],[0.64,0.27,0,0,0],[1.82,-0.47,0,0,0],[-2.11,0.04,0,0,0],[-0.73,0.25,0,0,0],[4.37,2.38,1,1,3],[1.78,-0.3,0,0,0],[-0.7,-1.3,0,0,0],[1.12,-0.15,0,0,0],[-1.99,-0.26,0,0,0],[1.52,-0.13,0,0,0],[-0.98,-0.87,0,0,0],[-0.08,-1.07,0,0,0],[-0.41,-0.04,0,0,0],[1.69,-0.81,0,0,0],[2.38,-0.7,0,0,0],[-0.55,0.63,0,0,0],[-1.0,0.3,0,0,0],[-3.43,-0.01,0,0,0],[2.1,0.47,0,0,0],[-1.46,-0.92,0,0,0],[-0.39,-0.6,0,0,0],[0.38,-0.0,0,0,0],[-3.33,3.67,1,1,1],[-0.35,-1.08,0,0,0],[-2.54,-1.48,0,0,0],[-2.03,-0.94,0,0,0],[-0.85,-1.68,0,0,0],[-0.97,-0.27,0,0,0],[-0.14,-1.27,0,0,0],[-1.72,-0.3,0,0,0],[2.27,0.54,0,0,0],[1.05,-0.8,0,0,0],[7.02,0.85,1,1,3],[5.71,1.03,1,1,3],[-1.17,0.11,0,0,0],[-1.11,-0.26,0,0,0],[2.1,0.32,0,0,0],[2.05,-0.5,0,0,0],[-0.72,0.86,0,0,0],[0.82,0.41,0,0,0],[0.88,-0.64,0,0,0],[2.14,-0.06,0,0,0],[-1.63,-0.57,0,0,0],[1.8,-0.59,0,0,0],[2.08,5.82,1,1,5],[1.99,-0.84,0,0,0],[-3.23,-1.3,0,0,0],[0.16,-1.39,0,0,0],[0.25,0.36,0,0,0],[2.47,-0.75,0,0,0],[-2.49,-1.43,0,0,0],[2.45,1.43,0,0,0],[-2.48,-1.1,0,0,0],[-0.41,7.33,1,1,5],[-1.96,-0.88,0,0,0],[2.82,-1.48,0,0,0],[-0.85,0.29,0,0,0],[0.04,-0.26,0,0,0],[1.24,0.06,0,0,0],[-1.94,-1.55,0,0,0],[0.47,-0.1,0,0,0],[-3.44,0.95,1,1,2],[1.92,-0.83,0,0,0],[-1.51,0.26,0,0,0],[-1.14,4.52,1,1,5],[-0.16,-1.09,0,0,0],[5.26,1.13,1,1,3],[2.3,-0.92,0,0,0],[-2.88,-0.66,0,0,0],[-0.52,-0.84,0,0,0],[-2.38,-2.36,0,0,0],[-1.49,-0.51,0,0,0],[-0.47,-1.17,0,0,0],[1.94,-0.7,0,0,0],[4.47,1.93,1,1,3],[-2.79,-0.68,0,0,0],[-2.29,-0.79,0,0,0],[-2.16,5.08,1,1,5],[1.71,0.3,0,0,0],[-1.39,0.58,0,0,0],[-0.69,-1.44,0,0,0],[-1.45,-1.84,0,0,0],[1.32,0.31,0,0,0],[-1.01,-1.25,0,0,0],[-1.9,0.28,0,0,0],[-2.24,0.4,0,0,0],[-2.05,-0.41,0,0,0],[1.03,0.19,0,0,0],[-0.33,-1.48,0,0,0],[0.24,-0.94,0,0,0],[3.45,-0.12,0,0,0],[-1.07,-0.41,0,0,0],[0.51,-0.46,0,0,0],[-2.82,0.13,0,0,0],[-2.22,-1.13,0,0,0],[2.18,-0.02,0,0,0],[-0.94,-0.45,0,0,0],[1.63,0.68,0,0,0],[-0.42,0.14,0,0,0],[3.2,-0.55,0,0,0],[-1.27,4.4,1,1,1],[1.54,-1.19,0,0,0],[-0.14,-0.8,0,0,0],[-3.79,2.64,1,1,1],[-2.23,4.47,1,1,1],[-0.34,-0.78,0,0,0],[-2.02,-1.46,0,0,0],[0.49,-0.4,0,0,0],[-1.86,-0.39,0,0,0],[-1.5,0.47,0,0,0],[0.75,-0.92,0,0,0],[0.35,-0.98,0,0,0],[0.37,-1.15,0,0,0],[-0.56,0.75,0,0,0],[-1.55,-0.65,0,0,0],[1.06,-0.59,0,0,0],[-1.48,-0.4,0,0,0],[-1.87,-1.13,0,0,0],[-0.63,-0.45,0,0,0],[0.8,-1.09,0,0,0],[-1.1,-1.31,0,0,0],[-3.43,-0.03,0,0,0],[2.28,-0.76,0,0,0],[-0.53,-1.42,0,0,0],[0.51,3.17,1,1,4],[-2.41,0.04,0,0,0],[-0.06,-0.66,0,0,0],[0.94,0.54,0,0,0],[1.58,0.39,0,0,0],[-2.08,3.2,1,1,1],[-0.93,-0.5,0,0,0],[0.93,0.28,0,0,0],[-0.98,-0.19,0,0,0],[-0.27,-1.14,0,0,0],[-0.46,0.25,0,0,0],[-1.66,-0.95,0,0,0],[0.77,0.42,0,0,0],[-2.31,-1.2,0,0,0],[-1.83,-0.69,0,0,0],[1.48,0.6,0,0,0],[-0.6,1.23,0,1,2],[0.89,-0.39,0,0,0],[1.03,0.11,0,0,0],[-0.5,-0.28,0,0,0],[0.85,-0.65,0,0,0],[2.4,-1.14,0,0,0],[1.91,-0.31,0,0,0],[-2.86,4.01,1,1,1],[2.33,-1.01,0,0,0],[1.56,-0.08,0,0,0],[1.0,1.8,1,1,4],[1.63,-0.6,0,0,0],[0.83,0.85,0,0,0],[-0.32,-0.06,0,0,0],[-2.43,-0.27,0,0,0],[-0.32,-0.41,0,0,0],[-1.02,-0.22,0,0,0],[-2.92,5.61,1,1,1],[2.87,-0.58,0,0,0],[2.36,-1.21,0,0,0],[0.75,-0.85,0,0,0],[0.43,-0.15,0,0,0],[-0.91,-0.53,0,0,0],[-4.08,5.03,1,1,1],[-0.47,-0.76,0,0,0],[2.8,-0.91,0,0,0],[-1.76,-0.46,0,0,0],[0.12,-0.11,0,0,0],[0.06,0.13,0,0,0],[-2.06,0.22,0,0,0],[1.97,-1.11,0,0,0],[2.17,-0.56,0,0,0],[-0.46,-1.21,0,0,0],[1.49,-0.65,0,0,0],[-1.1,-0.1,0,0,0],[0.47,2.1,0,1,4],[1.27,-0.35,0,0,0],[-1.75,-1.02,0,0,0],[-0.9,-0.39,0,0,0],[1.19,0.13,0,0,0],[0.13,-1.07,0,0,0],[-0.49,0.7,0,0,0],[-2.77,-0.38,0,0,0],[-1.53,0.25,0,0,0],[0.61,2.69,1,1,4],[-1.02,-0.02,0,0,0],[1.43,0.74,0,0,0],[-2.08,2.78,1,1,4],[3.04,0.4,0,0,0],[-0.02,-0.28,0,0,0],[-0.94,0.77,1,1,2],[0.42,0.25,0,0,0],[3.3,-0.89,0,0,0],[3.7,-0.53,0,0,0],[-0.43,0.42,0,0,0],[-1.74,-0.81,0,0,0],[1.77,-1.22,0,0,0],[-2.22,-0.12,0,0,0],[0.72,-1.45,0,0,0],[-0.94,-0.75,0,0,0],[5.34,1.27,1,1,3],[-0.06,-0.26,0,0,0],[2.29,-1.35,0,0,0],[-1.63,-0.46,0,0,0],[1.98,0.11,0,0,0],[-0.67,0.8,0,0,0],[-0.31,0.03,0,0,0],[0.38,-1.09,0,0,0],[1.9,-0.77,0,0,0],[1.32,-0.32,0,0,0],[-1.06,0.59,0,0,0],[0.41,-1.01,0,0,0],[-0.57,-1.19,0,0,0],[-2.34,6.19,1,1,5],[2.38,0.04,0,0,0],[-1.79,-0.45,0,0,0],[0.79,-0.29,0,0,0],[1.43,5.99,1,1,5],[3.43,0.75,0,0,0],[-0.34,-0.89,0,0,0],[-0.06,-0.11,0,0,0],[0.37,-1.0,0,0,0],[2.33,-0.39,0,0,0],[0.04,-1.12,0,0,0],[1.21,-0.93,0,0,0],[1.48,-0.93,0,0,0],[-0.69,0.49,0,0,0],[0.47,-0.09,0,0,0],[-0.68,-0.16,0,0,0],[-1.15,-1.1,0,0,0],[1.29,-0.62,0,0,0],[-1.06,-0.23,0,0,0],[0.92,-0.67,0,0,0],[-0.57,0.54,0,0,0],[-0.37,0.81,0,0,0],[-0.45,0.41,0,0,0],[0.12,3.63,1,1,4],[-2.31,-1.26,0,0,0],[7.5,1.19,1,1,3],[-2.24,-1.01,0,0,0],[-1.06,-0.82,0,0,0],[1.05,6.39,1,1,5],[-0.83,0.12,0,0,0],[-3.34,2.83,1,1,5],[-0.21,-0.16,0,0,0],[-0.2,-0.2,0,0,0],[1.0,0.06,0,0,0],[-1.57,-1.19,0,0,0],[-2.48,-0.67,0,0,0],[-1.33,-0.11,0,0,0],[1.07,-1.2,0,0,0],[-2.75,-0.54,0,0,0],[-0.54,-0.79,0,0,0],[2.79,-0.37,0,0,0],[0.81,0.02,0,0,0],[2.86,0.54,0,0,0],[0.43,-0.63,0,0,0],[-0.94,-1.96,0,0,0],[-1.45,-0.5,0,0,0],[0.79,-0.15,0,0,0],[2.01,1.08,0,0,0],[-2.21,-1.15,0,0,0],[0.29,-0.29,0,0,0],[-2.19,-1.84,0,0,0],[2.07,0.48,0,0,0],[0.21,-0.6,0,0,0],[-0.87,-0.05,0,0,0],[1.77,-1.47,0,0,0],[-2.16,-0.15,0,0,0],[0.8,-1.04,0,0,0],[-3.58,-0.99,0,0,0],[-2.05,-0.75,0,0,0],[-0.52,-0.56,0,0,0],[2.12,0.47,0,0,0],[2.45,-0.27,0,0,0],[1.42,-0.78,0,0,0],[-0.1,-0.83,0,0,0],[-1.8,-0.01,0,0,0],[0.74,-1.07,0,0,0],[-0.92,0.52,0,0,0],[1.51,-0.24,0,0,0],[-1.21,-1.18,0,0,0],[2.62,-0.28,0,0,0],[1.31,-0.05,0,0,0],[0.41,0.38,0,0,0],[1.61,0.23,0,0,0],[-1.16,0.07,0,0,0],[1.04,0.97,0,0,0],[0.74,7.14,1,1,5],[-0.8,1.37,0,1,4],[-2.99,0.01,0,0,0],[-2.97,4.69,1,1,1],[2.65,0.42,0,0,0],[1.56,-0.29,0,0,0],[-0.32,0.27,0,0,0],[-1.27,-1.45,0,0,0],[0.39,-0.57,0,0,0],[1.89,-0.19,0,0,0],[2.65,0.04,0,0,0],[0.95,-0.83,0,0,0],[1.98,0.73,0,0,0],[-0.75,-0.85,0,0,0],[-0.77,-0.0,0,0,0],[2.29,-0.16,0,0,0],[-0.06,0.09,0,0,0],[1.57,0.84,0,0,0],[1.41,-1.54,0,0,0],[-2.26,-0.08,0,0,0],[-2.97,1.34,1,1,2],[1.11,1.55,0,1,4],[-0.22,-0.23,0,0,0],[-0.9,-0.88,0,0,0],[-0.47,-1.05,0,0,0],[7.27,1.41,1,1,3],[3.49,-1.35,0,0,0],[-2.98,-1.2,0,0,0],[-1.8,-0.1,0,0,0],[0.94,-0.53,0,0,0],[-0.2,-1.34,0,0,0],[-2.43,0.29,0,0,0],[-3.54,3.95,1,1,1],[1.56,-0.05,0,0,0],[-2.31,-1.02,0,0,0],[-1.28,0.32,0,0,0],[-2.7,0.24,0,0,0],[-0.43,-0.53,0,0,0],[-1.78,-0.44,0,0,0],[-1.75,-1.28,0,0,0],[2.56,-0.51,0,0,0],[-0.24,-0.87,0,0,0],[-1.34,0.93,0,1,2],[-1.81,-0.23,0,0,0],[-0.45,-0.54,0,0,0],[-1.38,0.04,0,0,0],[0.22,-0.82,0,0,0],[-1.94,-0.88,0,0,0],[1.17,-0.56,0,0,0],[-0.65,-0.0,0,0,0],[0.23,0.46,0,0,0],[-1.94,-1.84,0,0,0],[2.51,1.39,1,1,4],[0.22,-0.53,0,0,0],[-2.08,-1.48,0,0,0],[-2.55,-0.81,0,0,0],[-1.98,-1.63,0,0,0],[-0.92,0.78,0,0,0],[-0.65,0.05,0,0,0],[-0.54,-0.07,0,0,0],[-0.19,-0.45,0,0,0],[-2.73,0.33,0,0,0],[-0.16,0.05,0,0,0],[2.38,1.0,0,0,0],[0.67,-0.67,0,0,0],[-1.49,-0.51,0,0,0],[6.95,1.86,1,1,3],[-2.23,-1.63,0,0,0],[1.39,-1.2,0,0,0],[2.06,-0.57,0,0,0],[1.0,-0.68,0,0,0],[1.73,0.46,0,0,0],[-2.22,6.27,1,1,5],[1.52,-0.69,0,0,0],[0.29,-0.71,0,0,0],[-2.51,-0.31,0,0,0],[-0.88,0.16,0,0,0],[0.1,-0.28,0,0,0],[2.55,-0.8,0,0,0],[2.07,-0.47,0,0,0],[2.45,-1.2,0,0,0],[-1.69,-0.22,0,0,0],[-1.21,-0.85,0,0,0],[-1.69,0.82,0,0,0],[-1.78,-1.04,0,0,0],[-0.93,-1.27,0,0,0],[0.65,-1.47,0,0,0],[-0.01,0.11,0,0,0],[0.74,-0.28,0,0,0],[1.06,-0.24,0,0,0],[2.15,-0.97,0,0,0],[0.44,-1.2,0,0,0],[2.33,-0.52,0,0,0],[-2.2,-0.77,0,0,0],[3.18,-0.61,0,0,0],[-0.96,0.09,0,0,0],[-2.59,0.01,0,0,0],[-1.59,0.08,0,0,0],[-0.79,-0.21,0,0,0],[-1.29,-0.21,0,0,0],[-3.18,-1.46,0,0,0],[-0.06,-0.08,0,0,0],[0.93,-0.73,0,0,0],[-1.32,0.76,1,1,2],[0.28,0.08,0,0,0],[-0.69,-0.55,0,0,0],[-1.06,1.91,0,1,4],[0.04,0.38,0,0,0],[-0.83,0.07,0,0,0],[-2.03,-1.0,0,0,0],[3.47,0.52,0,0,0],[1.54,0.27,0,0,0],[-0.21,-0.51,0,0,0],[0.21,0.79,0,0,0],[0.08,-0.81,0,0,0],[1.32,0.3,0,0,0],[7.33,1.99,1,1,3],[1.55,-1.28,0,0,0],[1.34,-0.25,0,0,0],[-0.94,0.09,0,0,0],[-1.1,-0.88,0,0,0],[1.71,0.4,0,0,0],[3.21,-0.32,0,0,0],[-0.01,-0.08,0,0,0],[2.63,1.54,1,1,4],[-0.07,-0.46,0,0,0],[-1.95,-0.89,0,0,0],[0.11,-0.75,0,0,0],[1.79,-0.71,0,0,0],[-2.64,-0.26,0,0,0],[-1.7,-0.93,0,0,0],[0.47,-1.26,0,0,0],[2.04,-0.7,0,0,0],[-0.52,-0.28,0,0,0],[1.86,-1.34,0,0,0],[2.07,-0.76,0,0,0],[2.8,1.75,1,1,4],[1.99,-0.47,0,0,0],[-0.11,0.1,0,0,0],[-1.05,-0.38,0,0,0],[2.18,-0.79,0,0,0],[1.83,0.51,0,0,0],[1.13,0.26,0,0,0],[-2.92,-0.16,1,1,2],[0.54,0.71,0,0,0],[2.18,0.33,0,0,0],[-0.87,0.81,0,0,0],[-2.34,0.09,0,0,0],[0.04,0.06,0,0,0],[-0.59,-1.2,0,0,0],[-0.86,-0.97,0,0,0],[-2.43,-0.77,0,0,0],[0.65,-0.92,0,0,0],[-1.48,0.12,1,1,2],[-1.48,-0.7,0,0,0],[1.48,-0.78,0,0,0],[0.99,1.65,0,1,2],[0.69,-0.02,0,0,0],[-0.71,0.57,0,0,0],[-2.53,0.89,0,1,2],[2.27,-0.57,0,0,0],[-1.22,-0.61,0,0,0],[-1.09,-1.76,0,0,0],[4.65,2.1,1,1,3],[1.61,-0.39,0,0,0],[-0.17,-0.11,0,0,0],[0.86,-0.29,0,0,0],[4.69,1.96,1,1,3],[2.4,-0.57,0,0,0],[-0.26,-0.06,0,0,0],[0.05,-0.54,0,0,0],[0.88,-0.53,0,0,0],[0.64,0.37,0,0,0],[-0.66,-0.28,0,0,0],[-2.02,3.99,0,1,1],[0.03,-0.63,0,0,0],[-1.06,1.16,1,1,2],[1.26,-0.89,0,0,0],[-1.58,0.55,0,0,0],[-2.44,-1.23,0,0,0],[1.86,0.05,0,0,0],[0.95,-1.24,0,0,0],[-1.8,-0.99,0,0,0],[-1.87,-0.46,0,0,0],[-1.56,-1.41,0,0,0],[-0.97,0.37,0,0,0],[0.78,6.16,1,1,5],[-0.52,-0.72,0,0,0],[-2.37,-0.11,0,0,0],[0.65,-0.81,0,0,0],[0.27,0.14,0,0,0],[-1.62,-0.62,0,0,0],[0.35,-0.45,0,0,0],[0.0,-0.39,0,0,0],[-1.12,0.84,0,0,0],[2.91,-0.72,0,0,0],[1.63,-0.94,0,0,0],[-2.0,0.13,0,0,0],[0.77,-0.4,0,0,0],[0.73,-1.22,0,0,0],[-1.85,-0.57,0,0,0],[-1.8,-0.47,0,0,0],[1.61,-0.24,0,0,0],[1.76,0.25,0,0,0],[0.19,-0.01,0,0,0],[-1.16,5.5,1,1,5],[-0.13,0.03,0,0,0],[2.23,0.52,0,0,0],[0.94,-1.88,0,0,0],[0.49,-1.23,0,0,0],[2.16,-0.93,0,0,0],[-2.84,-1.07,0,0,0],[0.29,6.29,1,1,5],[2.35,-1.24,0,0,0],[-1.85,-0.16,0,0,0],[-1.98,-0.32,0,0,0],[-0.46,-0.15,0,0,0],[-0.78,-0.28,0,0,0],[-0.07,4.63,0,1,5],[-2.08,-0.91,0,0,0],[-0.77,0.2,0,0,0],[-2.14,-1.33,0,0,0],[-0.63,-0.93,0,0,0],[-0.1,-0.84,0,0,0],[-0.48,-0.71,0,0,0],[0.38,-0.57,0,0,0],[2.51,-1.45,0,0,0],[-2.78,0.59,1,1,2],[-0.82,-0.57,0,0,0],[1.72,4.74,1,1,5],[-0.69,-0.58,0,0,0],[-2.64,-0.32,0,1,2],[0.88,-1.29,0,0,0],[-0.49,-1.36,0,0,0],[0.84,0.82,0,0,0],[-2.63,-1.5,0,0,0],[-0.83,5.64,1,1,5],[-0.37,-1.0,0,0,0],[2.86,-0.62,0,0,0],[-0.08,-0.01,0,0,0],[0.39,-0.77,0,0,0],[0.27,0.58,0,0,0],[-0.86,0.01,0,0,0],[-2.34,5.62,1,1,5],[0.62,-1.25,0,0,0],[1.74,0.65,0,0,0],[-1.89,-0.61,0,0,0],[-1.21,-0.4,0,0,0],[-0.07,0.2,0,0,0],[-0.18,-0.01,0,0,0],[1.07,-1.06,0,0,0],[-1.97,-0.16,0,0,0],[0.43,-0.28,0,0,0],[0.6,-1.45,0,0,0],[-1.07,0.92,0,0,0],[-0.45,-0.98,0,0,0],[2.08,0.62,0,0,0],[-0.55,0.61,0,0,0],[-1.02,-0.59,0,0,0],[-0.85,0.46,0,0,0],[0.04,0.48,0,0,0],[-1.39,-0.72,0,0,0],[-1.79,4.28,1,1,1],[0.77,-0.52,0,0,0],[-1.46,-0.47,0,0,0],[-0.7,0.16,0,0,0],[-2.07,5.32,1,1,1],[1.32,-0.21,0,0,0],[2.91,0.63,0,0,0],[6.42,0.12,1,1,3],[0.33,-0.72,0,0,0],[-2.61,-0.07,0,0,0],[0.88,0.8,0,0,0],[-1.09,-0.45,0,0,0],[0.65,-0.62,0,0,0],[-1.34,-0.8,0,0,0],[-1.9,0.29,0,0,0],[-2.04,-0.93,0,0,0],[2.13,0.69,0,0,0],[-0.42,0.89,0,0,0],[2.1,6.0,1,1,5],[-2.28,-1.38,0,0,0],[-3.11,4.97,1,1,1],[-1.38,-0.44,0,0,0],[1.62,4.83,1,1,5],[0.49,0.15,0,0,0],[-1.4,0.32,0,0,0],[0.07,-0.52,0,0,0],[-0.9,-0.14,0,0,0],[-1.86,-0.37,0,0,0],[0.22,-1.55,0,0,0],[-0.96,-0.24,0,0,0],[-1.11,-0.41,0,0,0],[-2.31,-0.73,0,0,0],[2.09,-0.15,0,0,0],[0.84,0.48,0,0,0],[-1.09,-0.37,0,0,0],[-1.41,-1.65,0,0,0],[0.79,-1.36,0,0,0],[-2.38,-0.69,0,0,0],[-1.34,-0.07,0,0,0],[-1.86,-0.48,0,0,0],[-1.34,0.21,0,0,0],[-1.1,0.89,0,0,0],[-0.41,-0.16,0,0,0],[-1.98,-1.07,0,0,0],[-1.73,0.43,0,1,2],[-0.71,0.27,0,0,0],[-2.34,-0.44,0,0,0],[0.77,1.05,0,0,0],[-0.2,-0.81,0,0,0],[-1.05,0.84,0,0,0],[1.33,-0.37,0,0,0],[1.4,-0.04,0,0,0],[-0.91,-0.58,0,0,0],[0.49,-0.59,0,0,0],[0.78,0.15,0,0,0],[-1.32,-0.31,0,0,0],[0.03,-1.03,0,0,0],[3.93,-0.58,0,0,0],[1.37,0.1,0,0,0],[1.34,1.5,0,1,4],[-0.12,-0.15,0,0,0],[-2.06,-0.31,0,0,0],[0.36,-0.03,0,0,0],[-1.6,-0.94,0,0,0],[-0.84,0.06,0,0,0],[0.82,0.51,0,0,0],[-3.66,-0.2,0,0,0],[-1.99,-0.58,0,0,0],[-0.13,0.06,0,0,0],[1.52,0.07,0,0,0],[-0.23,0.28,0,0,0],[-1.2,-0.04,0,0,0],[-1.18,-0.65,0,0,0],[-2.18,-0.17,0,0,0],[0.02,5.15,1,1,5],[-2.56,-1.11,0,0,0],[-3.9,0.0,0,0,0],[0.84,0.88,0,0,0],[-1.49,-0.29,0,0,0],[-0.31,-0.7,0,0,0],[-1.45,-0.56,0,0,0],[0.29,-0.3,0,0,0],[0.61,-0.47,0,0,0],[1.74,-0.76,0,0,0],[-1.15,5.53,1,1,5],[-0.15,-0.98,0,0,0],[-2.06,-0.51,0,0,0],[-1.14,0.09,0,0,0],[2.59,-0.43,0,0,0],[-1.28,-1.15,0,0,0],[1.51,-0.39,0,0,0],[-2.94,-0.25,0,0,0],[-0.51,-1.28,0,0,0],[2.53,-0.79,0,0,0],[0.58,-0.11,0,0,0],[-2.33,-0.75,0,0,0],[-2.31,-1.27,0,0,0],[-0.95,-0.77,0,0,0],[0.13,-0.96,0,0,0],[-0.64,-1.24,0,0,0],[0.31,0.23,0,0,0],[-0.82,-0.18,0,0,0],[0.65,-0.41,0,0,0],[0.25,-1.23,0,0,0],[-0.27,-0.27,0,0,0],[-0.22,-0.01,0,0,0],[-1.65,-1.1,0,0,0],[1.13,-0.96,0,0,0],[-2.4,-0.29,0,0,0],[-3.15,4.52,1,1,1],[2.24,0.78,0,0,0],[-2.82,1.34,1,1,2],[-1.63,-0.02,0,0,0],[1.89,0.55,0,0,0],[2.26,-0.28,0,0,0],[0.14,-1.45,0,0,0],[1.2,0.56,0,0,0],[-1.9,-0.68,0,0,0],[1.18,-0.02,0,0,0],[-2.13,-1.54,0,0,0],[-1.85,-0.29,0,0,0],[-0.79,-0.17,0,0,0],[1.45,-0.6,0,0,0],[0.72,-0.98,0,0,0],[-1.37,-0.86,0,0,0],[0.51,0.19,0,0,0],[1.51,0.08,0,0,0],[-2.26,0.21,0,0,0],[-2.55,-0.84,0,0,0],[-0.73,0.36,0,0,0],[-1.59,-0.36,0,0,0],[2.33,-0.55,0,0,0],[0.82,0.28,0,0,0],[0.0,0.57,0,0,0],[-1.41,-0.02,0,0,0],[0.2,-0.03,0,0,0],[-0.97,-0.11,0,0,0],[1.07,0.03,0,0,0],[-0.94,-0.05,0,0,0],[1.67,-0.76,0,0,0],[-0.6,-0.46,0,0,0],[-1.92,-0.34,0,0,0],[-0.01,-0.61,0,0,0],[-2.42,-0.93,0,0,0],[1.07,-0.45,0,0,0],[-0.62,-0.2,0,0,0],[-0.11,0.07,0,0,0],[-0.91,0.71,0,0,0],[3.38,0.33,0,0,0],[0.16,0.39,0,0,0],[-1.07,0.1,0,0,0],[0.16,0.0,0,0,0],[2.01,-0.34,0,0,0],[-0.6,-1.03,0,0,0],[2.46,0.41,0,0,0],[-0.61,-0.28,0,0,0],[2.46,-1.39,0,0,0],[-0.31,0.32,0,0,0],[1.58,4.7,1,1,5],[-1.31,-1.16,0,0,0],[-0.76,-0.45,0,0,0],[0.3,1.11,0,1,4],[-1.04,-0.7,0,0,0],[-0.53,-0.41,0,0,0],[-0.7,-0.78,0,0,0],[-1.0,-0.41,0,0,0],[-1.74,-0.38,0,0,0],[-0.29,0.55,0,0,0],[6.84,0.89,1,1,3],[-2.18,-0.38,0,0,0],[-2.23,-0.71,0,0,0],[-3.3,-0.78,0,0,0],[7.13,1.6,1,1,3],[-0.63,-0.37,0,0,0],[1.82,0.26,0,0,0],[-2.77,-0.54,0,0,0],[2.58,-0.21,0,0,0],[-2.17,-1.2,0,0,0],[-0.04,2.73,1,1,4],[2.52,-1.01,0,0,0],[-1.34,0.28,0,0,0],[0.95,-0.72,0,0,0],[-1.51,-0.33,0,0,0],[0.89,-0.93,0,0,0],[-1.35,0.08,0,0,0],[1.21,-1.01,0,0,0],[-1.01,-0.2,0,0,0],[2.46,-0.39,0,0,0],[2.36,1.11,0,0,0],[3.03,-1.76,0,0,0],[2.2,-0.74,0,0,0],[-0.2,-0.52,0,0,0],[1.0,-1.39,0,0,0],[0.26,0.04,0,0,0],[-0.18,0.22,1,1,2],[-1.46,-0.35,0,0,0],[0.98,-0.79,0,0,0],[1.03,-0.6,0,0,0],[-1.28,0.22,0,0,0],[-2.43,0.71,1,1,2],[-1.16,-0.25,0,0,0],[1.05,-0.26,0,0,0],[-2.82,-0.21,0,0,0],[0.72,2.33,1,1,4],[-1.11,-0.14,0,0,0],[0.27,-0.42,0,0,0],[1.28,-1.06,0,0,0],[-0.18,0.02,0,0,0],[0.01,-0.02,0,0,0],[-1.17,6.21,1,1,5],[-3.06,-0.66,0,0,0],[-0.74,0.95,0,0,0],[-0.62,-0.67,0,0,0],[2.63,-1.2,0,0,0],[0.42,-0.08,0,0,0],[-0.59,0.56,0,0,0],[0.32,-0.61,0,0,0],[-2.0,-1.58,0,0,0],[0.97,-0.19,0,0,0],[1.26,0.09,0,0,0],[2.1,-1.21,0,0,0],[-1.7,0.06,0,0,0],[0.73,-0.03,0,0,0],[0.07,-1.08,0,0,0],[2.23,0.57,0,0,0],[-1.53,-0.69,0,0,0],[-1.75,-1.19,0,0,0],[1.07,-0.31,0,0,0],[2.08,-0.0,0,0,0],[2.46,-0.91,0,0,0],[1.78,0.51,0,0,0],[3.16,1.75,0,1,3],[0.4,0.44,0,0,0],[1.78,0.01,0,0,0],[3.54,1.11,0,0,0],[-0.91,-0.91,0,0,0],[1.35,0.14,0,0,0],[-1.02,-0.25,0,0,0],[2.17,0.69,0,0,0],[1.44,3.54,1,1,4],[-2.07,-0.28,0,0,0],[-2.62,0.23,0,0,0],[-1.84,-1.6,0,0,0],[-1.03,-0.54,0,0,0],[-1.22,0.65,0,0,0],[-0.5,-0.64,0,0,0],[-0.9,-0.65,0,0,0],[1.25,0.64,0,0,0],[1.34,-0.5,0,0,0],[-0.08,-0.81,0,0,0],[-2.43,-0.74,0,0,0],[0.96,-0.44,0,0,0],[-0.27,0.72,0,0,0],[1.22,-0.27,0,0,0],[-0.07,0.48,0,0,0],[1.04,-1.49,0,0,0],[1.94,-0.63,0,0,0],[-0.38,-0.35,0,0,0],[-2.54,5.96,1,1,5],[1.1,0.49,0,0,0],[-0.03,-0.19,0,0,0],[-2.37,0.3,0,0,0],[1.33,-0.46,0,0,0],[0.86,0.04,0,0,0],[-0.97,-0.5,0,0,0],[6.4,3.36,1,1,3],[-1.56,-0.27,0,0,0],[1.92,-0.21,0,0,0],[-1.38,-0.72,0,0,0],[-0.15,-0.3,0,0,0],[-2.69,4.02,1,1,1],[1.39,0.05,0,0,0],[-1.01,0.04,1,1,2],[-1.9,0.01,0,0,0],[0.53,-1.41,0,0,0],[-0.76,-0.63,0,0,0],[2.62,-1.35,0,0,0],[0.5,-0.79,0,0,0],[-0.38,-0.56,0,0,0],[-1.87,-1.41,0,0,0],[-1.92,-0.22,0,0,0],[-0.04,2.12,1,1,4],[-2.73,-0.22,0,0,0],[-0.77,-0.23,0,0,0],[1.83,0.24,0,0,0],[0.33,-1.07,0,0,0],[-0.06,0.2,0,0,0],[-0.93,-0.07,0,0,0],[-1.15,-1.0,0,0,0],[-0.18,0.18,0,0,0],[-1.38,-1.7,0,0,0],[-2.19,0.76,0,0,0],[1.32,2.92,1,1,4],[-2.75,0.15,0,0,0],[-3.48,4.9,1,1,5],[2.95,0.51,0,0,0],[0.97,-1.18,0,0,0],[-1.19,-0.12,0,1,2],[-0.85,-0.76,0,0,0],[-1.02,-1.21,0,0,0],[0.67,-0.19,0,0,0],[5.53,2.53,1,1,3],[0.69,-0.84,0,0,0],[-0.06,-1.15,0,0,0],[-3.37,-0.64,0,0,0],[0.12,-0.94,0,0,0],[1.13,-0.77,0,0,0],[-1.41,-0.85,0,0,0],[-3.79,5.5,1,1,1],[-3.38,1.16,1,1,2],[-0.45,0.55,0,0,0],[-1.44,0.56,0,1,2],[-3.03,-0.24,0,0,0],[-2.2,0.42,0,0,0],[0.47,-2.14,0,0,0],[-1.4,-0.61,0,0,0],[0.46,-0.23,0,0,0],[2.77,-0.36,0,0,0],[6.19,0.55,1,1,3],[-0.23,0.67,0,0,0],[0.05,-0.24,0,0,0],[-0.09,0.08,0,0,0],[-1.97,-1.03,0,0,0],[3.22,-0.43,0,0,0],[-0.75,0.08,0,0,0],[-1.05,0.08,0,0,0],[-0.24,-1.22,0,0,0],[-0.86,-0.94,0,0,0],[-2.16,-0.35,0,0,0],[-0.46,-0.29,0,0,0],[-1.61,-1.21,0,0,0],[-2.3,-1.28,0,0,0],[-1.16,-1.46,0,0,0],[0.94,-0.03,0,0,0],[-1.31,-0.66,0,0,0],[1.47,0.85,0,0,0],[-0.04,-0.35,0,0,0],[-1.37,0.06,0,0,0],[-0.1,-0.64,0,0,0],[0.37,-0.51,0,0,0],[-2.42,-0.16,0,0,0],[-1.97,-0.92,0,0,0],[-0.38,-0.44,0,0,0],[1.66,-0.89,0,0,0],[-4.04,5.23,1,1,1],[-0.1,1.5,0,1,4],[-0.24,-1.43,0,0,0],[0.66,-1.12,0,0,0],[0.72,-0.57,0,0,0],[-1.36,0.54,0,0,0],[-2.11,-0.88,0,0,0],[2.64,-0.14,0,0,0],[2.22,-0.67,0,0,0],[0.18,-0.82,0,0,0],[-1.22,-0.41,0,0,0],[-3.79,2.22,1,1,1],[0.87,-0.61,0,0,0],[0.63,-1.6,0,0,0],[-0.86,-0.24,0,0,0],[0.95,0.24,0,0,0],[1.11,0.07,0,0,0],[-0.76,0.35,0,0,0],[-1.27,0.04,0,0,0],[-3.1,3.29,1,1,1],[0.49,-0.45,0,0,0],[-1.68,-0.45,0,0,0],[-2.06,-0.1,0,0,0],[-0.26,-0.45,0,0,0],[-1.01,-1.15,0,0,0],[0.39,-1.11,0,0,0],[-0.62,0.26,0,0,0],[0.73,-1.05,0,0,0],[-2.09,-1.01,0,0,0],[-1.97,-0.38,0,0,0],[3.1,-0.45,0,0,0],[2.19,0.74,0,0,0],[1.15,-0.77,0,0,0],[-2.92,5.07,1,1,1],[-0.28,0.54,0,0,0],[1.74,0.44,0,0,0],[-2.01,-0.7,0,0,0],[2.97,-1.31,0,0,0],[-2.85,-0.19,0,0,0],[0.67,-0.38,0,0,0],[-0.87,-0.4,0,0,0],[1.04,-0.53,0,0,0],[5.49,2.45,1,1,3],[-1.51,0.23,0,0,0],[-0.83,-1.53,0,0,0],[-1.07,-0.58,0,0,0],[-2.63,3.29,1,1,1],[2.24,-1.12,0,0,0],[-1.03,-0.43,0,0,0],[-0.62,0.12,0,0,0],[-3.07,-0.38,0,0,0],[-0.52,-0.01,0,0,0],[0.99,0.17,0,0,0],[0.04,-0.05,0,0,0],[-1.0,-0.93,0,0,0],[-3.23,3.62,1,1,1],[-0.18,-0.56,0,0,0],[2.0,-0.98,0,0,0],[-1.08,0.1,0,0,0],[0.91,-0.96,0,0,0],[-2.28,-0.3,0,0,0],[-0.29,-0.7,0,0,0],[-1.28,2.06,1,1,4],[-0.03,0.34,0,0,0],[0.67,-0.96,0,0,0],[-0.47,1.81,0,1,4],[-2.49,-1.19,0,0,0],[0.25,-0.28,0,0,0],[3.03,0.51,0,0,0],[2.66,3.15,1,1,4],[0.15,-0.57,0,0,0],[0.64,-1.71,0,0,0],[-1.55,-0.4,0,0,0],[0.77,0.27,0,0,0],[-1.85,-1.36,0,0,0],[-0.61,-0.4,0,0,0],[1.36,-0.89,0,0,0],[7.88,3.15,1,1,3],[-1.3,0.29,0,0,0],[0.08,-1.44,0,0,0],[-2.08,-0.57,0,0,0],[-1.43,0.2,0,0,0],[2.93,-0.02,0,0,0],[-2.24,-0.96,0,0,0],[-0.73,-0.8,0,0,0],[4.68,1.38,1,1,3],[2.9,-1.35,0,0,0],[0.48,-0.61,0,0,0],[1.7,0.11,0,0,0],[-0.27,0.09,0,0,0],[1.4,-0.11,0,0,0],[-0.74,0.31,0,0,0],[1.78,-0.82,0,0,0],[-0.19,-1.28,0,0,0],[-1.45,-0.64,0,0,0],[-0.67,0.34,0,0,0],[2.18,0.14,0,0,0],[-1.03,-1.27,0,0,0],[0.59,0.59,0,0,0],[-0.07,-1.32,0,0,0],[-2.65,-0.58,0,0,0],[0.34,-0.22,0,0,0],[1.17,0.28,0,0,0],[1.69,0.75,0,0,0],[1.69,2.02,0,1,4],[-2.26,0.11,0,0,0],[1.87,-0.08,0,0,0],[2.85,-0.1,0,0,0],[-1.41,-0.4,0,0,0],[2.94,-0.83,0,0,0],[-1.89,-0.58,0,0,0],[2.47,-0.51,0,0,0],[-0.09,5.17,1,1,5],[-1.2,-0.41,0,0,0],[-0.28,0.29,0,0,0],[-0.68,-0.31,0,0,0],[0.36,-0.27,0,0,0],[-1.55,-0.67,0,0,0],[0.92,-0.72,0,0,0],[-1.24,0.72,0,0,0],[0.71,-0.93,0,0,0],[0.19,0.3,0,0,0],[1.44,-0.32,0,0,0],[-1.31,5.8,1,1,5],[-1.29,0.4,0,0,0],[-1.86,-0.09,0,0,0],[-0.13,0.16,0,0,0],[1.5,0.41,0,0,0],[0.29,0.1,0,0,0],[-2.17,-1.14,0,0,0],[2.14,-0.99,0,0,0],[0.91,0.6,0,0,0],[-0.18,-0.56,0,0,0],[-2.35,-0.03,0,0,0],[0.63,0.92,0,0,0],[-1.09,-0.23,0,0,0],[-1.08,-0.42,0,0,0],[-0.05,-0.02,0,0,0],[-1.68,-0.04,0,0,0],[2.61,0.14,0,0,0],[1.13,0.12,0,0,0],[-0.57,-0.49,0,0,0],[-1.2,0.37,0,0,0],[1.38,7.3,1,1,5],[-2.07,0.25,0,0,0],[4.05,-0.91,0,0,0],[3.05,-0.3,0,0,0],[-2.12,-0.25,0,0,0],[-2.75,5.55,1,1,1],[1.04,2.7,1,1,4],[1.14,0.69,0,0,0],[0.88,0.07,0,0,0],[2.12,-0.81,0,0,0],[-0.77,-0.34,0,0,0],[-2.0,5.25,1,1,1],[-1.96,-0.72,0,0,0],[1.25,0.35,0,0,0],[-1.7,-0.67,0,0,0],[-2.34,-0.42,0,0,0],[1.32,-0.33,0,0,0],[-1.26,-0.57,0,0,0],[6.59,1.27,1,1,3],[-1.38,0.39,0,0,0],[-1.42,-0.68,0,0,0],[2.12,0.16,0,0,0],[1.04,-1.06,0,0,0],[-1.06,-1.12,0,0,0],[1.18,0.21,0,0,0],[2.08,0.28,0,0,0],[-0.31,0.25,0,0,0],[-2.02,-0.12,0,0,0],[-1.17,-0.08,0,0,0],[-0.02,-0.65,0,0,0],[-2.93,-0.3,0,0,0],[-0.67,-0.67,0,0,0],[-1.27,-1.24,0,0,0],[-2.66,4.8,1,1,1],[1.53,-0.62,0,0,0],[-0.76,-1.14,0,0,0],[-1.1,0.02,0,0,0],[-0.92,0.04,0,0,0],[1.77,0.08,0,0,0],[-1.93,-0.79,0,0,0],[2.88,-0.14,0,0,0],[-0.52,-0.16,0,0,0],[-0.31,-0.19,0,0,0],[-1.9,-0.58,0,0,0],[-0.24,-1.39,0,0,0],[0.76,-1.31,0,0,0],[0.94,0.27,0,0,0],[-0.08,-1.25,0,0,0],[-0.02,-0.33,0,0,0],[6.5,1.87,1,1,3],[-2.23,-0.16,0,0,0],[-2.29,-1.22,0,0,0],[-0.46,-1.18,0,0,0],[-0.48,-1.1,0,0,0],[-1.0,7.29,1,1,5],[-1.86,-1.55,0,0,0],[2.69,0.36,0,0,0],[1.67,0.62,0,0,0],[-0.44,1.98,1,1,4],[0.41,-1.02,0,0,0],[0.68,-1.31,0,0,0],[-2.48,-0.72,0,0,0],[-2.12,-0.4,0,0,0],[0.99,-1.27,0,0,0],[2.22,-0.99,0,0,0],[2.76,0.35,0,0,0],[2.44,-0.05,0,0,0],[0.75,-0.39,0,0,0],[2.6,-0.49,0,0,0],[-0.62,-0.63,0,0,0],[-1.07,0.18,0,0,0],[1.52,0.9,0,0,0],[-2.06,-1.5,0,0,0],[1.36,-0.23,0,0,0],[1.1,-0.79,0,0,0],[0.42,-1.45,0,0,0],[2.54,-0.58,0,0,0],[1.24,-0.23,0,0,0],[2.21,0.2,0,0,0],[-0.06,0.44,0,0,0],[5.3,0.84,1,1,3],[-2.23,-0.02,0,0,0],[-0.8,0.12,0,0,0],[-1.63,-1.47,0,0,0],[-2.84,-0.65,0,0,0],[1.27,-1.18,0,0,0],[0.59,3.58,1,1,4],[-2.02,-0.49,0,0,0],[-1.11,-0.13,0,0,0],[-0.39,-0.55,0,0,0],[2.16,-0.24,0,0,0],[1.31,-0.36,0,0,0],[2.03,-0.61,0,0,0],[-0.26,4.86,1,1,5],[-0.7,-0.83,0,0,0],[-2.1,0.15,0,1,2],[-0.33,-1.27,0,0,0],[4.87,1.93,1,1,3],[0.79,0.36,0,0,0],[2.23,0.29,0,0,0],[1.44,-0.49,0,0,0],[-1.06,1.93,1,1,4],[0.23,0.15,0,0,0],[-2.25,-0.87,0,0,0],[-0.58,0.1,0,0,0],[2.97,0.26,0,0,0],[-0.2,-0.57,0,0,0],[1.82,0.05,0,0,0],[-1.4,0.24,0,0,0],[-1.77,-0.17,0,0,0],[-2.86,-0.46,0,0,0],[-2.48,0.66,0,1,2],[1.05,-0.58,0,0,0],[0.78,-0.75,0,0,0],[-3.33,5.2,1,1,1],[-1.34,-1.19,0,0,0],[-0.58,0.05,0,0,0],[-3.88,4.37,1,1,1],[2.17,-1.17,0,0,0],[-1.65,-1.83,0,0,0],[-2.22,-0.87,0,0,0],[-0.22,-0.25,0,0,0],[1.81,2.67,0,1,4],[-1.65,-1.06,0,0,0],[6.15,2.14,1,1,3],[2.0,-1.38,0,0,0],[-2.64,-0.27,0,0,0],[1.48,0.58,0,0,0],[-2.19,4.85,1,1,1],[2.13,-0.05,0,0,0],[0.66,0.05,0,0,0],[-1.64,-1.17,0,0,0],[-1.68,-0.03,0,0,0],[2.55,0.05,0,0,0],[0.02,-0.26,0,0,0],[7.06,0.61,1,1,3],[1.02,-0.63,0,0,0],[-1.15,-0.41,0,0,0],[0.92,-0.64,0,0,0],[-2.29,0.58,0,0,0],[-1.64,-0.77,0,0,0],[0.56,-0.82,0,0,0],[1.63,-1.15,0,0,0],[-1.26,6.54,1,1,5],[4.86,1.41,1,1,3],[0.74,-0.53,0,0,0],[-0.36,-1.22,0,0,0],[0.13,-0.69,0,0,0],[-0.88,0.58,1,1,2],[2.24,-0.51,0,0,0],[-2.43,0.11,0,0,0],[0.49,-1.46,0,0,0],[0.33,0.59,0,0,0],[5.27,1.22,1,1,3],[1.04,-0.76,0,0,0],[0.57,-0.78,0,0,0],[-1.81,-1.14,0,0,0],[0.82,0.79,0,0,0],[1.55,0.64,0,0,0],[1.41,-0.17,0,0,0],[-1.97,-0.37,0,0,0],[-0.66,-0.49,0,0,0],[-0.22,-1.07,0,0,0],[-1.9,-1.15,0,0,0],[-0.38,0.67,0,0,0],[-1.58,-0.08,0,0,0],[-2.33,-1.3,0,0,0],[-2.99,0.43,1,1,2],[-0.04,-0.03,0,0,0],[-1.58,-0.28,0,0,0],[3.08,-0.04,0,0,0],[-1.15,-1.16,0,0,0],[-0.94,-0.13,0,0,0],[-0.1,-0.47,0,0,0],[6.07,1.27,1,1,3],[6.98,1.72,1,1,3],[3.25,-1.29,0,0,0],[-1.26,-0.25,0,0,0],[-1.32,5.39,1,1,1],[-0.46,0.61,0,0,0],[-1.65,-1.08,0,0,0],[-0.57,0.08,0,0,0],[-2.74,-1.5,0,0,0],[-2.69,-0.94,0,0,0],[-0.03,0.21,0,0,0],[0.57,2.15,0,1,4],[0.19,-1.46,0,0,0],[1.93,-0.1,0,0,0],[1.8,0.45,0,0,0],[-2.98,5.44,1,1,1],[-0.6,-0.25,0,0,0],[0.96,0.3,0,0,0],[1.11,-0.59,0,0,0],[-1.16,-0.52,0,0,0],[-3.13,0.88,1,1,2],[2.4,-0.13,0,0,0],[-1.77,4.66,1,1,1],[-2.6,-0.66,0,0,0],[-0.1,-0.75,0,0,0],[-1.21,-1.22,0,0,0],[0.66,0.1,0,0,0],[0.02,-0.93,0,0,0],[0.6,-0.83,0,0,0],[1.49,-0.25,0,0,0],[2.1,-0.07,0,0,0],[1.34,0.1,0,0,0],[0.45,2.28,1,1,4],[2.65,-1.06,0,0,0],[0.44,0.54,1,1,2],[-0.63,-0.73,0,0,0],[0.73,-0.81,0,0,0],[3.22,-1.1,0,0,0],[-1.04,-0.56,0,0,0],[-0.55,-0.73,0,0,0],[0.86,0.68,0,0,0],[2.32,-0.6,0,0,0],[2.72,-1.33,0,0,0],[-0.39,0.27,0,0,0],[0.72,-0.02,0,0,0],[2.13,-0.22,0,0,0],[-0.1,-0.35,0,0,0],[1.99,0.1,0,0,0],[0.27,0.29,0,0,0],[-2.93,0.85,1,1,2],[0.76,-1.01,0,0,0],[-1.11,0.23,0,0,0],[1.87,0.08,0,0,0],[0.7,-0.19,0,0,0],[4.02,-0.22,1,0,0],[-1.07,0.41,0,0,0],[-0.1,-0.37,0,0,0],[0.0,0.63,0,0,0],[1.56,-1.0,0,0,0],[-1.79,-0.44,0,0,0],[-0.22,-0.41,0,0,0],[-0.44,-0.35,0,0,0],[0.8,0.32,0,0,0],[0.45,-0.56,0,0,0],[0.16,-0.24,0,0,0],[-3.97,0.95,1,1,2],[2.22,-0.78,0,0,0],[0.94,0.01,0,0,0],[1.96,-0.41,0,0,0],[1.1,-1.39,0,0,0],[-1.02,-0.34,0,0,0],[-0.8,0.52,0,0,0],[-1.28,0.3,0,0,0],[-1.21,-0.48,0,0,0],[0.54,-0.88,0,0,0],[0.31,-0.4,0,0,0],[0.59,-1.58,0,0,0],[1.4,-0.42,0,0,0],[0.71,-0.63,0,0,0],[-1.04,0.45,0,0,0],[-1.22,0.15,0,0,0],[-1.07,-0.15,0,0,0],[-1.59,-0.82,0,0,0],[1.3,-0.13,0,0,0],[-0.53,-0.11,0,0,0],[2.21,0.02,0,0,0],[-2.45,0.06,0,0,0],[0.28,-1.32,0,0,0],[-0.72,-1.15,0,0,0],[1.66,-1.15,0,0,0],[3.11,-0.27,0,0,0],[0.36,-1.02,0,0,0],[1.99,-0.7,0,0,0],[1.53,-0.39,0,0,0],[0.01,0.24,0,0,0],[2.48,-0.37,0,0,0],[-0.93,1.49,0,1,2],[2.32,-0.94,0,0,0],[-1.65,-1.08,0,0,0],[-2.38,-0.26,0,0,0],[1.13,-0.61,0,0,0],[0.79,-0.47,0,0,0],[0.09,-1.7,0,0,0],[-0.11,0.23,0,0,0],[-2.3,-0.76,0,0,0],[-0.18,-0.55,0,0,0],[-2.13,0.04,0,0,0],[-0.02,-1.0,0,0,0],[1.82,0.44,0,0,0],[-0.39,0.23,0,0,0],[1.97,-0.92,0,0,0],[0.3,-0.3,0,0,0],[-2.7,-0.05,0,0,0],[1.9,0.21,0,0,0],[1.47,-0.11,0,0,0],[0.69,-0.76,0,0,0],[0.61,5.05,1,1,5],[0.24,0.54,0,0,0],[-1.03,-0.72,0,0,0],[2.47,-0.63,0,0,0],[-2.19,0.63,0,0,0],[-1.77,-0.82,0,0,0],[-0.21,-0.45,0,0,0],[-0.37,0.58,0,0,0],[0.38,0.23,0,0,0],[2.18,0.89,0,0,0],[0.7,-0.35,0,0,0],[4.73,3.14,1,1,3],[2.0,0.56,0,0,0],[2.11,-0.07,0,0,0],[5.13,2.18,1,1,3],[1.86,-1.27,0,0,0],[-1.63,-0.66,0,0,0],[-2.11,-0.65,0,0,0],[-0.88,-1.17,0,0,0],[0.46,-0.66,0,0,0],[0.5,5.23,1,1,5],[-2.24,0.65,1,1,2],[-2.32,-1.22,0,0,0],[-1.33,0.06,0,1,2],[-0.22,-1.04,0,0,0],[0.32,-0.63,0,0,0],[-1.98,1.96,1,1,2],[0.06,-0.65,0,0,0],[-1.87,-1.12,0,0,0],[-2.48,-0.14,0,0,0],[-1.38,0.08,0,0,0],[2.33,-1.08,0,0,0],[0.66,-1.0,0,0,0],[1.28,0.09,0,0,0],[-2.75,0.13,0,0,0],[-1.47,-0.22,0,0,0],[-2.43,-0.25,0,0,0],[3.02,0.24,0,0,0],[2.0,-1.3,0,0,0],[-0.42,0.08,0,0,0],[0.94,-0.73,0,0,0],[0.16,-0.81,0,0,0],[-0.36,1.75,0,1,4],[-0.28,0.05,0,0,0],[-0.84,-1.32,0,0,0],[-2.62,0.01,0,0,0],[-1.3,-0.36,0,0,0],[-0.8,0.87,0,0,0],[0.85,-0.67,0,0,0],[1.03,-1.4,0,0,0],[0.77,-0.6,0,0,0],[0.51,-0.57,0,0,0],[0.02,-1.11,0,0,0],[-1.93,-0.32,0,0,0],[-2.3,-0.82,0,0,0],[-2.52,5.01,1,1,1],[0.82,-1.0,0,0,0],[2.4,-0.84,0,0,0],[-2.98,-1.89,0,0,0],[-0.44,-0.8,0,0,0],[1.34,-0.73,0,0,0],[1.95,-1.23,0,0,0],[-0.66,-0.05,0,0,0],[2.47,2.92,1,1,4],[-0.02,0.26,0,0,0],[0.04,0.39,0,0,0],[-1.16,5.33,1,1,1],[-1.52,0.7,0,0,0],[-0.83,0.41,0,0,0],[1.38,-0.65,0,0,0],[6.69,1.31,1,1,3],[-0.77,-0.22,0,0,0],[-1.74,5.53,1,1,5],[0.49,0.49,0,0,0],[0.52,0.11,0,0,0],[0.04,-0.54,0,0,0],[-1.72,-0.16,0,0,0],[1.24,-0.66,0,0,0],[1.95,0.68,0,0,0],[3.05,0.5,0,0,0],[1.31,0.26,0,0,0],[0.31,-1.53,0,0,0],[3.04,2.27,1,1,4],[0.53,-0.23,0,0,0]],"c":[[1.34,0.22,3],[-1.05,-1.6,0],[-1.36,-0.83,0],[2.22,-0.89,3],[-0.48,-1.54,2],[0.3,1.15,1],[1.41,0.93,3],[0.25,0.4,1],[1.97,0.0,3],[-0.84,-0.33,0],[-0.06,1.56,1],[0.39,0.96,1],[-1.58,-0.17,0],[2.52,0.2,3],[1.72,-0.68,3],[-0.37,-1.77,2],[-2.27,-1.07,0],[2.6,0.5,3],[1.09,0.44,3],[1.63,0.22,3],[1.07,0.68,3],[-0.57,-1.67,2],[-0.57,1.19,1],[-2.26,-0.17,0],[1.95,0.26,3],[2.34,0.49,3],[2.12,0.4,3],[-0.25,-1.73,2],[0.34,0.6,1],[1.55,0.33,3],[-2.27,-1.18,0],[0.16,-0.51,2],[0.91,-0.36,2],[1.24,-1.61,2],[2.18,0.42,3],[-2.12,-0.51,0],[-0.73,0.78,1],[0.67,-2.12,2],[-1.05,1.03,1],[2.17,-0.0,3],[0.15,-0.85,2],[1.42,-1.48,2],[-1.36,0.12,0],[0.5,0.76,1],[2.0,0.39,3],[-0.89,-1.62,2],[0.33,-1.28,2],[0.93,0.79,3],[2.51,0.07,3],[-0.01,-1.8,2],[-0.51,1.39,1],[-1.57,-0.61,0],[0.5,-1.4,2],[-2.1,-0.99,0],[-0.19,1.39,1],[-0.21,-1.36,2],[1.21,-0.63,2],[-1.07,-1.48,0],[-2.22,-1.07,0],[-0.95,1.71,1],[-0.14,-1.44,2],[-0.51,-0.12,0],[3.41,0.0,3],[1.61,-0.2,3],[-1.8,0.26,0],[-0.71,-0.19,0],[-1.38,1.45,1],[-0.45,1.52,1],[-2.2,-0.12,0],[-0.16,0.75,1],[-0.03,-0.23,2],[-0.08,-1.06,2],[-0.65,-1.24,2],[-0.59,1.76,1],[2.95,0.2,3],[-0.61,-0.63,0],[-1.07,-0.24,0],[-1.87,1.07,1],[-0.08,1.46,1],[-2.11,0.3,0],[1.58,-0.63,3],[0.23,1.18,1],[-0.3,1.63,1],[0.31,1.24,1],[1.88,-0.0,3],[-1.73,-0.65,0],[-0.44,0.08,1],[1.53,-0.03,3],[-0.64,-1.36,2],[0.81,-0.61,2],[-1.73,0.04,0],[1.59,0.23,3],[-0.51,-1.38,2],[0.12,1.07,1],[-0.59,1.52,1],[1.66,0.29,3],[1.98,0.37,3],[-0.62,-0.28,0],[-1.19,0.08,0],[-3.26,0.26,0],[1.62,0.83,3],[-1.53,-0.14,0],[-0.66,1.34,1],[0.38,-0.19,2],[-0.3,0.91,1],[-2.14,0.16,0],[-1.6,-1.38,0],[-0.49,-1.62,2],[-1.16,0.86,1],[-0.21,-0.65,2],[-1.64,-1.04,0],[2.45,-0.11,3],[1.3,0.7,3],[-1.0,-0.6,0],[-1.06,0.24,0],[2.04,0.03,3],[2.18,0.2,3],[-0.67,1.66,1],[0.72,0.32,3],[0.35,-1.59,2],[2.13,-0.27,3],[-1.6,-0.4,0],[1.94,-0.16,3],[1.69,-0.64,3],[-2.79,-0.74,0],[0.41,-0.57,2],[0.27,-0.6,2],[2.27,0.69,3],[-2.17,-0.87,0],[2.07,-0.19,3],[-2.29,-0.75,0],[-1.47,-0.34,0],[2.95,-1.51,3],[-0.65,0.99,1],[-0.28,1.39,1],[1.56,0.91,3],[-1.69,-0.14,0],[0.27,1.14,1],[1.88,-0.08,3],[-1.26,1.78,1],[-0.09,-1.9,2],[2.29,0.08,3],[-2.49,-0.2,0],[-0.16,-1.9,2],[-1.92,-1.01,0],[-1.02,-1.31,0],[-0.42,-0.74,2],[1.69,0.64,3],[-2.33,-0.56,0],[-2.16,-0.1,0],[1.91,0.45,3],[-1.61,1.08,1],[-0.45,-0.99,2],[-1.28,-0.45,0],[1.23,0.62,3],[-0.77,-1.42,2],[-1.55,1.64,1],[-2.06,-0.26,0],[-2.0,0.56,0],[1.37,0.8,3],[-0.11,0.43,1],[0.37,-0.92,2],[3.37,0.27,3],[-1.03,-0.33,0],[0.49,-1.04,2],[-2.55,-0.74,0],[-1.97,-0.53,0],[1.96,-0.17,3],[-0.87,0.84,1],[1.52,0.99,3],[-0.28,-0.97,2],[2.79,0.49,3],[1.62,-1.17,2],[-0.07,0.59,1],[-0.58,1.81,1],[-1.81,-0.07,0],[0.87,0.96,3],[-1.33,-1.35,0],[-1.53,1.74,1],[0.91,-1.34,2],[0.27,0.68,1],[0.12,-1.27,2],[-0.51,-1.0,2],[-1.05,-1.38,0],[0.87,0.34,3],[-1.33,1.0,1],[-1.38,-0.8,0],[-0.46,0.65,1],[0.9,-0.93,2],[-1.05,0.75,1],[-3.23,-0.18,0],[1.87,0.41,3],[-0.48,1.13,1],[-1.99,0.09,0],[0.15,-1.19,2],[1.13,0.35,3],[1.7,-1.47,2],[-0.54,-0.66,2],[0.16,1.09,1],[-0.96,0.95,1],[-0.01,1.13,1],[-0.34,-1.78,2],[-1.45,-0.83,0],[0.56,-0.44,2],[-1.94,-0.11,0],[-1.48,0.08,0],[1.26,0.64,3],[-0.6,1.45,1],[0.74,0.87,3],[0.77,-0.77,2],[-0.47,0.83,1],[0.99,0.96,3],[2.41,0.3,3],[1.92,0.45,3],[2.27,-0.08,3],[1.26,0.56,3],[1.9,-1.69,2],[0.47,1.26,1],[-0.19,0.52,1],[-2.32,0.07,0],[0.11,-1.49,2],[-1.01,-1.03,0],[2.41,0.11,3],[1.92,-0.06,3],[1.01,-0.37,2],[0.15,0.4,1],[-0.65,-0.34,0],[-0.02,-1.52,2],[2.65,-0.34,3],[-2.13,1.29,1],[0.58,-0.82,2],[0.32,-2.07,2],[-1.99,1.8,1],[1.69,0.03,3],[2.04,-0.2,3],[-0.43,-0.93,2],[1.57,-0.58,3],[-1.15,1.22,1],[-0.79,1.37,1],[1.15,0.83,3],[-1.38,-1.48,0],[-0.8,0.06,0],[1.32,0.49,3],[-0.03,1.39,1],[-0.16,-0.06,2],[-2.46,-0.77,0],[-1.06,0.07,0],[-0.63,0.97,1],[1.54,0.57,3],[2.98,-0.4,3],[0.25,-1.32,2],[0.6,0.54,3],[3.26,0.19,3],[3.67,-0.47,3],[-0.5,1.48,1],[-1.55,-1.14,0],[2.16,-1.07,3],[-1.7,-0.08,0],[0.71,0.19,3],[-0.88,0.16,1],[0.69,-0.6,2],[2.19,0.46,3],[-1.48,-0.26,0],[1.83,0.73,3],[-0.72,1.27,1],[-0.32,1.18,1],[0.45,0.53,1],[1.96,0.19,3],[1.54,0.16,3],[-0.77,1.38,1],[0.11,-1.17,2],[-0.63,-0.92,2],[1.76,0.88,3],[-1.4,-1.05,0],[0.95,-1.37,2],[3.18,0.39,3],[-0.18,0.98,1],[0.14,-0.08,2],[0.93,-2.3,2],[2.2,0.28,3],[0.13,-0.73,2],[1.14,-1.84,2],[1.38,0.01,3],[-0.88,0.78,1],[0.23,0.96,1],[-0.5,0.65,1],[-1.03,0.25,0],[1.43,-0.0,3],[-1.19,1.23,1],[0.87,0.52,3],[-0.64,0.98,1],[-0.15,1.53,1],[-0.77,1.59,1],[-1.74,-0.27,0],[-2.02,0.12,0],[-0.94,-0.19,0],[-0.33,0.54,1],[-0.06,1.29,1],[0.14,-1.83,2],[1.07,0.62,3],[-1.49,-1.2,0],[-2.13,-1.16,0],[-0.9,0.79,1],[0.84,-1.08,2],[-2.23,-1.07,0],[0.04,-1.76,2],[2.76,0.36,3],[0.71,0.3,3],[2.83,0.36,3],[0.31,1.47,1],[-0.67,-0.62,0],[-1.15,1.04,1],[0.73,-0.52,2],[2.16,0.68,3],[-1.9,-0.28,0],[0.19,-1.02,2],[-2.04,-1.12,0],[1.43,1.01,3],[0.27,1.2,1],[-0.72,1.44,1],[1.53,-1.04,2],[-1.78,1.27,1],[0.44,-0.68,2],[-3.15,-0.9,0],[-1.89,1.29,1],[-0.24,0.58,1],[2.21,-0.19,3],[2.27,-0.39,3],[1.1,0.29,3],[-0.22,1.13,1],[-1.61,0.05,0],[0.25,1.19,1],[-0.65,-0.12,0],[1.39,0.55,3],[-1.25,0.12,0],[2.67,0.19,3],[1.33,0.81,3],[0.21,1.38,1],[1.65,0.78,3],[-0.78,1.82,1],[0.76,0.2,3],[-1.61,0.33,0],[-2.81,-0.07,0],[2.58,0.1,3],[1.46,0.67,3],[-0.74,1.19,1],[-0.89,1.32,1],[0.64,-1.93,2],[1.69,0.47,3],[2.52,0.3,3],[0.93,-0.51,2],[1.75,0.18,3],[-0.46,-1.25,2],[-0.84,1.7,1],[1.77,0.67,3],[-0.08,-0.2,2],[1.47,0.7,3],[1.77,-1.21,2],[-1.98,-0.29,0],[-0.72,-0.23,0],[-0.2,0.77,1],[-0.88,1.4,1],[0.07,-1.29,2],[2.96,0.33,3],[-2.2,-1.1,0],[-1.4,0.94,1],[1.16,-0.81,2],[-0.14,-1.12,2],[-1.76,-0.21,0],[1.42,0.97,3],[-1.92,-0.58,0],[-1.32,1.22,1],[-2.74,-0.5,0],[-0.46,1.08,1],[-1.56,0.97,1],[-1.42,-1.18,0],[2.28,0.01,3],[-0.35,0.66,1],[-1.3,1.71,1],[-1.94,0.05,0],[-0.18,1.03,1],[-1.25,-0.15,0],[0.2,-0.88,2],[-1.75,1.73,1],[1.27,0.35,3],[-0.91,1.01,1],[0.34,-0.68,2],[-1.39,-1.11,0],[0.02,1.37,1],[-1.79,-0.72,0],[-2.33,-0.59,0],[-1.5,-1.49,0],[-0.6,-1.45,2],[-1.1,1.96,1],[-0.51,1.24,1],[-0.18,-1.88,2],[-2.87,0.36,0],[-0.24,1.37,1],[2.04,0.2,3],[0.66,-1.65,2],[-1.26,0.24,0],[-1.92,-0.45,0],[1.67,0.42,3],[1.94,-0.06,3],[0.62,-0.82,2],[1.75,-0.01,3],[1.58,-0.76,3],[0.42,-0.92,2],[-1.96,-0.97,0],[-0.7,1.28,1],[0.27,1.34,1],[2.25,-0.02,3],[2.23,0.37,3],[2.42,-0.01,3],[-1.48,0.26,0],[-1.06,-0.32,0],[-1.51,1.27,1],[-1.67,-0.41,0],[-0.28,-0.69,2],[0.71,-1.11,2],[-0.27,-0.02,1],[0.51,-1.25,2],[1.25,-1.33,2],[2.22,0.29,3],[0.63,-1.5,2],[2.29,-0.32,3],[-1.65,-1.07,0],[2.73,0.44,3],[-0.76,-1.51,2],[-2.11,-0.06,0],[-1.37,1.27,1],[-0.65,-0.97,2],[-1.01,-1.23,0],[-3.06,-0.86,0],[0.0,-1.01,2],[1.15,-1.39,2],[0.41,-0.85,2],[-0.67,0.81,1],[-2.38,0.42,0],[0.09,1.43,1],[-0.43,1.6,1],[-1.48,-1.29,0],[3.16,0.38,3],[1.54,0.48,3],[-0.05,-1.85,2],[0.22,-0.39,2],[0.01,1.38,1],[1.46,0.3,3],[1.37,0.07,3],[1.29,-1.43,2],[-1.18,1.72,1],[-1.17,-0.11,0],[1.23,1.0,3],[2.94,0.28,3],[-0.27,0.08,1],[0.11,-1.63,2],[-1.62,-0.33,0],[0.35,-0.64,2],[1.57,0.14,3],[-2.34,-1.08,0],[-1.54,-1.4,0],[0.57,-1.69,2],[1.85,-0.03,3],[-0.24,-0.67,2],[2.1,-0.77,3],[2.14,0.47,3],[1.78,0.26,3],[-0.11,-1.12,2],[-1.11,0.08,0],[2.57,-1.14,3],[1.68,0.34,3],[0.99,0.24,3],[0.58,0.26,3],[1.89,0.18,3],[-0.69,-1.73,2],[-2.27,1.48,1],[-0.03,0.9,1],[-0.75,0.66,1],[-0.67,1.63,1],[-2.4,-0.91,0],[0.67,-1.47,2],[-1.27,-0.97,0],[1.33,0.19,3],[0.81,1.24,1],[0.78,-0.79,2],[-0.36,1.47,1],[-2.2,0.76,0],[1.86,0.61,3],[-1.36,1.18,1],[-1.0,-1.38,0],[1.86,-0.07,3],[-0.04,-0.95,2],[1.5,-2.02,2],[2.46,0.1,3],[-0.08,-1.51,2],[0.31,-0.67,2],[0.87,-0.45,2],[0.17,-0.82,2],[-0.49,1.14,1],[-2.12,1.39,1],[-0.18,0.53,1],[1.03,-0.5,2],[-1.19,-1.11,0],[-2.02,-1.01,0],[1.68,0.87,3],[0.91,0.78,3],[-1.66,-1.17,0],[-1.36,-1.04,0],[-1.31,-1.22,0],[-0.88,0.72,1],[-0.34,1.68,1],[-2.02,0.35,0],[0.69,-2.04,2],[0.45,-0.88,2],[-1.35,1.26,1],[0.13,1.45,1],[0.07,-0.31,2],[-1.31,0.3,0],[2.8,-0.43,3],[1.56,0.5,3],[-1.7,-0.21,0],[0.85,0.69,3],[1.18,-1.65,2],[-1.53,-0.63,0],[-1.56,-0.74,0],[1.47,0.89,3],[1.5,0.4,3],[-0.04,0.68,1],[-0.17,0.98,1],[2.09,0.49,3],[0.85,-2.22,2],[0.52,-1.83,2],[2.41,-0.4,3],[-2.71,-1.03,0],[2.12,-0.84,3],[-1.93,0.42,0],[-1.58,0.08,0],[-0.2,0.57,1],[-1.07,-1.26,0],[-0.05,0.47,1],[-1.59,-0.37,0],[-0.48,-1.83,2],[-1.83,-1.18,0],[-0.53,-1.31,2],[0.05,-1.4,2],[-0.62,0.69,1],[0.37,1.23,1],[2.55,0.0,3],[-0.52,-1.5,2],[-0.86,0.87,1],[-2.46,-0.26,0],[0.65,-1.11,2],[-0.09,-0.09,2],[0.93,-0.69,2],[-2.09,-0.82,0],[-0.57,1.16,1],[2.17,-0.17,3],[-0.1,-0.61,2],[0.31,-0.45,2],[-0.1,-0.66,2],[-0.65,1.33,1],[0.86,0.81,3],[1.57,0.08,3],[-1.62,-0.55,0],[-0.77,0.92,1],[0.04,0.77,1],[-0.21,1.21,1],[0.83,0.31,3],[-1.76,-0.6,0],[0.58,-1.24,2],[0.43,-0.93,2],[-0.98,1.03,1],[-0.25,-0.3,2],[2.03,0.48,3],[-0.76,0.78,1],[-0.56,-1.75,2],[-0.83,1.23,1],[-0.1,0.99,1],[-1.16,-1.16,0],[0.86,0.39,3],[-1.54,1.24,1],[-0.73,1.76,1],[1.54,-0.59,3],[2.44,0.29,3],[0.34,1.12,1],[-2.28,-0.22,0],[0.35,1.07,1],[-0.66,-1.6,2],[1.19,-1.6,2],[-1.17,-0.49,0],[-1.52,-0.73,0],[-1.87,0.51,0],[2.18,0.4,3],[-0.38,0.79,1],[-1.9,0.22,0],[-1.19,0.08,0],[0.89,0.31,3],[-1.47,0.92,1],[0.09,-0.91,2],[-0.94,1.33,1],[-1.52,1.3,1],[0.7,-2.1,2],[-1.19,1.21,1],[-1.38,0.28,0],[-1.73,-0.91,0],[1.9,-1.1,3],[0.73,-0.5,2],[-1.2,-0.47,0],[-1.23,-0.81,0],[0.38,-1.86,2],[-1.92,0.16,0],[-1.01,1.56,1],[-1.38,-0.85,0],[-1.29,-0.3,0],[-1.38,1.36,1],[-0.23,1.4,1],[-1.84,-0.77,0],[-1.51,0.28,0],[-0.27,1.37,1],[-2.37,-0.87,0],[0.52,0.64,1],[0.01,-0.51,2],[-1.04,1.86,1],[1.5,0.43,3],[1.66,0.29,3],[-0.81,1.09,1],[0.52,-0.22,2],[0.64,0.62,3],[-0.91,-1.44,0],[0.25,-0.94,2],[3.77,0.13,3],[1.56,1.01,3],[0.21,-0.32,2],[-0.43,1.13,1],[-2.02,-0.95,0],[0.26,0.59,1],[-1.45,0.12,0],[-0.81,0.95,1],[0.84,0.92,3],[-3.39,-0.64,0],[-1.85,-0.37,0],[-0.25,1.08,1],[1.62,-0.9,3],[0.18,-0.78,2],[-0.95,0.92,1],[-1.22,1.69,1],[-1.95,-0.58,0],[-2.47,-0.97,0],[-3.22,-0.88,0],[0.5,0.47,1],[-1.31,-0.27,0],[-0.62,1.76,1],[-1.65,0.11,0],[0.25,-1.23,2],[0.69,0.71,3],[1.48,0.35,3],[0.02,0.85,1],[-1.89,0.5,0],[-1.01,-0.72,0],[2.37,0.32,3],[-1.12,0.23,0],[1.51,0.44,3],[-2.53,-0.65,0],[-0.53,-1.71,2],[2.17,0.73,3],[0.61,-1.64,2],[-2.44,-0.33,0],[-1.87,-0.5,0],[-1.05,-0.09,0],[-0.04,-1.82,2],[-0.59,1.45,1],[0.19,-1.09,2],[-0.61,-0.34,0],[0.42,0.94,1],[0.3,1.46,1],[-0.46,1.4,1],[-0.34,0.71,1],[-1.32,0.08,0],[1.37,-1.67,2],[-2.15,-0.35,0],[2.41,0.52,3],[-1.17,-0.93,0],[1.39,0.64,3],[2.01,0.36,3],[0.41,0.93,1],[0.86,-0.73,2],[-1.69,-0.81,0],[1.34,-0.07,3],[-1.91,-0.77,0],[-1.98,-0.87,0],[-0.71,-0.48,0],[1.71,0.91,3],[0.83,0.58,3],[-1.18,-1.29,0],[0.13,0.36,1],[1.54,0.98,3],[-1.89,-1.05,0],[-2.29,-0.08,0],[-0.72,1.64,1],[-1.1,0.32,0],[2.12,0.2,3],[0.41,-0.63,2],[0.18,-1.24,2],[-1.4,1.14,1],[0.12,0.78,1],[-0.73,0.84,1],[0.52,1.04,1],[-0.71,1.55,1],[1.37,0.37,3],[-0.58,0.14,1],[-1.88,0.1,0],[-0.35,1.68,1],[-2.09,-0.87,0],[0.75,-0.36,2],[-0.76,1.83,1],[-0.09,1.25,1],[-0.83,1.14,1],[3.07,0.23,3],[0.21,-0.57,2],[-1.05,0.79,1],[0.35,-1.33,2],[1.76,0.5,3],[-0.55,1.02,1],[2.31,0.44,3],[-0.45,-0.44,2],[2.8,0.5,3],[-0.49,1.65,1],[-1.25,-0.4,0],[-0.51,-0.52,2],[-0.99,0.28,1],[-1.08,0.83,1],[-0.68,1.66,1],[-0.52,0.57,1],[-0.84,-0.27,0],[-1.54,-1.01,0],[-0.12,1.5,1],[-1.95,-1.05,0],[-1.74,-0.64,0],[-2.9,-0.63,0],[-0.82,-1.03,0],[1.77,0.28,3],[-2.26,-0.98,0],[2.22,0.36,3],[-2.19,-0.58,0],[2.46,-0.02,3],[-0.99,0.06,0],[0.94,-0.65,2],[-0.99,0.91,1],[0.89,1.1,3],[-1.32,-0.05,0],[1.53,-2.0,2],[-0.66,-1.58,2],[1.92,0.67,3],[2.07,0.16,3],[3.25,-1.54,3],[1.95,-0.09,3],[-0.18,0.63,1],[1.03,-1.28,2],[0.2,1.06,1],[-1.41,-1.1,0],[1.3,-1.34,2],[1.53,0.03,3],[-1.18,1.7,1],[-1.09,0.91,1],[1.19,-0.69,2],[-2.58,0.18,0],[-0.77,1.02,1],[0.31,0.59,1],[1.34,-0.08,3],[-0.11,1.54,1],[-0.22,0.98,1],[-2.48,-0.88,0],[-0.57,1.76,1],[-0.6,0.81,1],[2.41,0.04,3],[0.46,-1.7,2],[-0.37,1.25,1],[0.36,0.7,1],[-1.93,-1.25,0],[0.96,0.85,3],[1.22,0.1,3],[1.54,-0.12,3],[-1.67,0.1,0],[0.77,0.26,3],[0.21,-1.23,2],[1.68,0.66,3],[-1.32,1.05,1],[-1.71,-0.09,0],[1.09,-0.62,2],[1.91,0.59,3],[2.1,0.2,3],[1.66,-0.08,3],[2.08,2.63,3],[0.46,-0.76,2],[1.45,-0.55,3],[3.17,0.18,3],[-0.9,0.28,1],[1.31,0.73,3],[-1.01,0.21,0],[1.76,-0.12,3],[-1.73,-0.37,0],[-2.32,-0.4,0],[-1.63,0.21,0],[-0.9,1.09,1],[-1.29,1.82,1],[-0.44,0.56,1],[-1.07,1.34,1],[1.07,0.22,3],[1.52,-1.08,2],[-0.24,1.25,1],[-1.85,-1.02,0],[0.57,0.2,3],[-0.48,1.3,1],[1.25,-1.29,2],[0.11,-0.82,2],[1.23,-1.7,2],[2.2,-0.39,3],[-0.41,-0.56,2],[1.17,-0.65,2],[-0.6,-0.59,0],[-1.93,-0.45,0],[1.47,-0.87,2],[0.71,0.87,1],[-1.25,1.32,1],[-1.49,-0.76,0],[2.11,0.67,3],[-1.21,0.2,0],[-0.26,-0.95,2],[1.3,0.91,3],[-1.46,-0.4,0],[0.24,-1.26,2],[-0.74,-0.06,0],[2.72,0.24,3],[0.32,-0.37,2],[-0.52,1.58,1],[-1.88,1.36,1],[-1.48,-0.14,0],[-2.55,-0.41,0],[-0.69,1.56,1],[1.79,0.8,3],[0.59,0.86,1],[0.24,-1.03,2],[-1.17,-0.34,0],[-0.96,-0.8,0],[-0.38,1.44,1],[-1.06,-0.69,0],[-1.95,0.52,0],[-2.51,0.34,0],[2.44,0.31,3],[1.26,-1.65,2],[-0.74,-0.12,0],[-0.67,1.75,1],[-0.82,-0.5,0],[0.97,-0.58,2],[0.59,-0.98,2],[0.23,-0.79,2],[-2.84,-0.45,0],[0.05,-0.77,2],[1.11,-0.65,2],[-1.42,-0.56,0],[-0.17,1.11,1],[-1.11,0.88,1],[-2.39,-0.5,0],[-2.13,0.4,0],[0.96,-1.9,2],[-1.26,0.15,0],[0.49,-1.13,2],[2.6,0.12,3],[-0.06,1.22,1],[0.34,-0.84,2],[-0.02,1.51,1],[-1.83,-0.7,0],[2.77,-0.39,3],[-0.59,-1.07,2],[-1.04,0.78,1],[-0.12,-1.4,2],[-0.4,1.22,1],[-1.7,-1.23,0],[-0.51,0.6,1],[-1.12,-1.39,0],[-2.18,-1.18,0],[-0.8,-0.98,0],[0.9,0.55,3],[-1.02,-0.21,0],[1.33,0.66,3],[0.08,1.25,1],[-1.43,0.44,0],[0.21,-0.07,2],[0.19,0.88,1],[-2.05,-0.24,0],[-1.65,-0.91,0],[-0.18,-0.34,2],[1.71,0.35,3],[-1.03,-1.23,0],[0.23,-0.27,2],[0.73,-0.37,2],[0.96,1.1,3],[-1.29,1.14,1],[-1.8,-1.23,0],[2.54,-0.1,3],[2.05,0.46,3],[0.28,-0.15,2],[-1.51,1.43,1],[0.82,-1.24,2],[0.79,-1.59,2],[-1.07,1.41,1],[0.71,0.56,3],[1.07,-0.8,2],[-0.82,0.95,1],[-1.02,1.84,1],[0.78,-1.2,2],[-1.52,-1.06,0],[-1.97,-1.28,0],[-0.25,0.47,1],[-0.67,-0.02,0],[0.42,-1.43,2],[-0.31,-1.72,2],[0.89,-1.39,2],[-1.7,-0.26,0],[-1.71,-0.15,0],[3.05,0.17,3],[2.14,-0.11,3],[1.3,-1.08,2],[-0.18,1.23,1],[1.66,-1.25,2],[-1.75,-0.16,0],[3.22,-0.28,3],[-2.52,-0.76,0],[0.85,0.32,3],[-0.93,1.29,1],[1.46,0.41,3],[-1.1,0.14,0],[-0.6,-0.93,2],[-1.0,0.73,1],[2.02,-0.15,3],[-1.23,1.4,1],[-0.53,1.36,1],[-2.69,-0.85,0],[-0.49,0.65,1],[0.99,-0.67,2],[0.17,0.48,1],[-0.66,1.08,1],[-0.22,0.45,1],[2.17,-0.84,3],[-1.09,1.34,1],[0.95,-0.72,2],[-1.77,-0.72,0],[-0.01,-1.57,2],[-0.05,1.43,1],[0.82,-0.49,2],[-1.69,0.0,0],[-2.13,0.13,0],[0.32,0.63,1],[2.47,0.29,3],[0.19,0.73,1],[0.83,-1.22,2],[-1.39,-0.23,0],[0.13,-1.41,2],[-1.51,-0.22,0],[-0.7,1.67,1],[1.36,0.03,3],[-1.22,1.81,1],[0.02,0.39,1],[-1.81,0.07,0],[-1.22,1.47,1],[2.83,-0.25,3],[-2.01,-1.02,0],[-0.35,-1.29,2],[2.43,-0.35,3],[0.58,-0.49,2],[1.57,0.42,3],[-0.07,0.47,1],[1.37,0.64,3],[-0.15,1.31,1],[1.79,0.71,3],[0.11,-1.32,2],[-1.28,-1.36,0],[-0.48,-1.26,2],[2.25,-0.02,3],[-0.73,-1.61,2],[0.25,-0.52,2],[0.52,-2.13,2],[-2.13,-0.52,0],[0.15,1.25,1],[1.08,0.59,3],[1.47,0.48,3],[0.42,0.31,1],[-2.21,-0.55,0],[1.51,0.22,3],[2.85,-0.38,3],[-1.31,1.65,1],[2.77,0.21,3],[-1.67,0.03,0],[2.22,-0.01,3],[-1.35,1.42,1],[-0.04,-1.44,2],[-0.66,1.59,1],[0.81,0.1,3],[-1.18,-1.41,0],[0.92,-0.57,2],[-1.34,1.77,1],[1.09,-1.82,2],[0.2,-0.25,2],[1.61,0.29,3],[-1.18,0.92,1],[-1.69,0.3,0],[-0.25,1.54,1],[1.41,0.76,3],[-0.15,1.21,1],[-2.04,-0.15,0],[1.79,-1.91,2],[1.15,-1.31,2],[-0.16,-1.78,2],[-2.2,-0.45,0],[0.54,-0.97,2],[-1.1,1.72,1],[-1.0,1.76,1],[0.38,1.25,1],[-1.79,0.26,0],[2.52,0.27,3],[0.88,1.13,3],[-0.33,1.2,1],[-1.02,1.54,1],[-1.71,-0.98,0],[3.63,-0.13,3],[2.65,0.07,3],[-1.43,-1.09,0],[1.41,-0.84,2],[0.94,0.84,3],[1.96,0.58,3],[-0.73,1.72,1],[-1.65,0.21,0],[1.19,0.23,3],[-1.42,0.21,0],[-1.82,-0.82,0],[1.16,-1.37,2],[-1.06,-0.03,0],[-0.78,1.62,1],[-1.22,1.39,1],[2.29,0.08,3],[1.07,-1.84,2],[-1.04,1.26,1],[0.87,-0.47,2],[1.76,-1.03,3],[-0.23,-1.22,2],[-1.69,0.47,0],[-0.75,0.14,1],[0.13,1.15,1],[-2.81,0.04,0],[-0.45,1.13,1],[-1.2,1.4,1],[1.45,-1.33,2],[-0.79,1.49,1],[-0.72,-1.5,2],[-0.62,0.66,1],[2.16,0.78,3],[-1.63,-1.38,0],[2.94,-0.51,3],[-0.49,1.61,1],[-0.03,-1.42,2],[-1.45,0.44,0],[0.09,0.96,1],[0.69,0.59,3],[1.43,-2.13,2],[-0.3,1.66,1],[0.13,-1.21,2],[-2.06,-0.49,0],[-2.07,-0.42,0],[-0.23,1.05,1],[-0.17,0.71,1],[-1.4,-0.6,0],[2.62,0.26,3],[1.5,0.49,3],[0.47,0.35,1],[0.89,-0.92,2],[-2.07,-0.92,0],[-1.82,-1.19,0],[1.3,-0.54,3],[1.94,-0.17,3],[2.53,0.2,3],[2.05,0.77,3],[0.91,-0.47,2],[2.41,-0.43,3],[-0.5,-1.77,2],[-0.9,0.32,1],[1.29,0.94,3],[-1.85,-0.97,0],[1.69,0.33,3],[1.1,-1.65,2],[0.6,-1.36,2],[2.38,0.11,3],[1.22,0.12,3],[2.09,0.24,3],[0.14,0.42,1],[-2.18,-0.5,0],[-0.98,1.68,1],[-1.1,-0.84,0],[-2.63,-1.0,0],[1.32,-1.15,2],[-1.81,-1.21,0],[-0.87,0.26,1],[-0.23,1.33,1],[2.0,0.39,3],[1.6,-0.77,3],[2.11,0.33,3],[-0.26,0.59,1],[-1.84,-1.1,0],[-0.2,-1.45,2],[0.85,0.17,3],[2.27,0.69,3],[1.41,0.48,3],[0.23,1.01,1],[-2.06,-0.65,0],[-0.44,0.68,1],[3.21,0.4,3],[-0.37,1.67,1],[1.78,0.44,3],[-1.28,2.02,1],[-1.54,1.73,1],[-2.3,0.06,0],[-2.18,1.72,1],[1.34,-1.53,2],[1.3,0.24,3],[-1.24,-0.68,0],[-0.45,-1.71,2],[2.09,0.43,3],[-1.47,-1.31,0],[-1.86,-1.29,0],[0.38,-1.66,2],[0.02,1.36,1],[-1.35,-0.06,0],[1.71,0.26,3],[-2.18,-0.3,0],[1.22,0.59,3],[1.98,0.04,3],[0.76,-0.89,2],[-1.26,-0.14,0],[-2.05,1.09,1],[1.97,0.09,3],[0.21,0.76,1],[1.17,-1.67,2],[-0.95,-1.13,0],[0.45,0.29,1],[-1.93,-0.36,0],[-1.37,0.29,0],[0.71,-1.22,2],[1.78,-0.87,3],[0.29,-1.73,2],[-0.15,0.83,1],[0.13,-0.75,2],[2.22,0.41,3],[-2.44,0.28,0],[0.84,-0.4,2],[0.2,1.48,1],[1.03,-0.45,2],[0.94,-0.79,2],[-1.63,-0.83,0],[0.87,0.58,3],[1.64,0.84,3],[1.21,-0.78,2],[-1.59,-0.56,0],[-0.47,0.55,1],[-0.09,0.67,1],[-1.69,-0.67,0],[-0.46,1.19,1],[-1.66,-0.31,0],[-2.18,-0.45,0],[-0.04,-0.73,2],[-1.44,-0.51,0],[2.16,0.69,3],[-0.94,-0.57,0],[-0.86,1.34,1],[-0.14,-0.13,2],[2.98,0.05,3],[-1.16,-0.92,0],[-0.22,0.74,1],[-1.05,-0.34,0],[-0.54,-1.54,2],[-2.59,-0.79,0],[-2.24,-0.37,0],[0.1,1.36,1],[-0.83,1.52,1],[0.51,0.52,1],[1.6,-0.04,3],[1.76,0.57,3],[-0.33,-1.69,2],[0.4,0.92,1],[0.87,0.37,3],[-1.35,1.13,1],[2.42,0.27,3],[-2.31,-0.13,0],[0.07,-0.07,2],[-1.27,1.08,1],[0.85,0.36,3],[0.0,1.3,1],[0.68,-1.09,2],[1.31,-1.19,2],[1.95,0.19,3],[0.96,0.24,3],[2.33,0.31,3],[-0.82,1.58,1],[0.57,-0.24,2],[3.55,-0.45,3],[-0.67,-0.35,0],[-0.4,0.77,1],[0.95,-1.63,2],[1.93,0.3,3],[2.36,-0.16,3],[-0.24,0.63,1],[0.8,-0.49,2],[2.03,0.76,3],[0.14,-1.99,2],[1.83,0.07,3],[0.12,0.52,1],[0.82,-0.53,2],[-0.92,0.2,1],[1.87,0.05,3],[0.64,-0.38,2],[-1.05,0.82,1],[0.2,0.88,1],[0.04,0.91,1],[1.29,0.91,3],[-1.46,-0.61,0],[-0.28,-0.53,2],[-0.38,1.52,1],[0.69,1.31,1],[0.6,-1.73,2],[0.02,0.71,1],[2.25,0.08,3],[1.32,0.37,3],[1.85,-0.83,3],[1.24,-1.33,2],[-0.68,0.7,1],[-0.82,1.02,1],[-1.15,0.82,1],[-1.12,-0.03,0],[0.78,0.26,3],[1.02,-1.4,2],[1.0,-1.54,2],[1.22,0.2,3],[0.66,0.22,3],[-0.67,1.65,1],[-1.04,1.23,1],[-1.02,0.1,0],[-1.19,-0.32,0],[1.49,0.03,3],[-0.27,-0.24,2],[1.69,0.32,3],[-2.39,-0.86,0],[0.46,-0.57,2],[-0.61,0.08,1],[1.63,-1.13,2],[2.75,-0.99,3],[0.67,-1.98,2],[1.8,0.73,3],[1.53,0.01,3],[0.07,-1.28,2],[2.43,0.68,3],[-0.55,-0.06,1],[2.5,-1.16,3],[-1.27,-0.88,0],[-2.36,0.46,0],[1.23,0.2,3],[0.9,0.72,3],[0.53,-1.33,2],[-0.09,-0.84,2],[-2.06,0.55,0],[-0.32,1.06,1],[-1.88,0.12,0],[-0.16,0.66,1],[2.0,0.24,3],[-0.53,1.63,1],[1.99,-1.74,2],[0.06,0.71,1],[-2.4,0.52,0],[2.01,0.87,3],[1.46,0.8,3],[1.17,-1.12,2],[0.27,1.0,1],[-1.12,0.24,0],[2.43,-0.38,3],[-2.19,-0.15,0],[-1.71,-1.12,0],[-0.44,1.57,1],[-0.06,-0.22,2],[0.45,1.31,1],[1.72,0.2,3],[0.88,-1.5,2],[1.64,0.36,3],[1.74,0.73,3],[1.29,0.75,3],[-1.49,-0.23,0],[-1.9,-0.82,0],[-0.93,1.24,1],[0.5,-0.47,2],[-1.71,-1.17,0],[-0.9,1.63,1],[-0.06,0.8,1],[0.7,-1.21,2],[0.01,0.37,1],[-1.42,-1.04,0],[-2.15,-1.04,0],[-1.2,-1.08,0],[1.85,-0.91,3],[1.12,-1.64,2],[1.61,0.82,3],[-2.31,-0.63,0],[-1.24,1.37,1],[-2.06,0.49,0],[2.7,-0.96,3],[1.43,0.4,3],[-0.71,1.77,1],[0.78,0.73,3],[0.35,-1.74,2],[-1.34,-0.02,0],[-0.57,1.56,1],[-0.97,0.96,1],[-2.04,0.04,0],[-1.16,1.27,1],[-1.08,1.57,1],[0.91,-2.28,2],[0.9,1.01,3],[0.97,-0.79,2],[0.7,1.26,1],[-0.2,0.72,1],[-1.92,-0.16,0],[-1.81,-0.37,0],[0.8,-0.76,2],[2.34,-0.43,3],[-2.76,-1.01,0],[-0.33,1.48,1],[1.57,0.08,3],[1.84,-0.94,3],[-0.9,1.66,1],[-0.43,-0.44,2],[-0.44,1.32,1],[-1.46,-0.08,0],[-0.99,1.29,1],[1.46,-0.05,3],[-0.52,-0.16,0],[0.72,-0.38,2],[0.55,0.75,1],[0.33,-1.91,2],[-1.22,-0.47,0],[0.75,0.43,3],[1.67,0.32,3],[2.9,0.34,3],[1.23,0.32,3],[0.43,0.99,1],[0.92,1.01,3]]};
+
+/* ---------- verified data ---------- */
+const METHODS = [
+ {id:"if", name:"Isolation Forest", badge:"Final model", params:"300 trees · contamination 0.10",
+  p:0.993, r:0.828, f1:0.903, tp:149, fp:1, fn:31, tn:1319, flagged:150,
+  verdict:"<b>Isolation Forest is selected as the final model.</b> Best F1 (0.903) and by far the fewest false alarms — 1, against 19 and 35 — so a flag can be trusted and acted on (retry the pick, enforce a magnet cool-down). Its recall of 0.828 sits just under the 0.833 ceiling imposed by the 10% alert budget."},
+ {id:"lof", name:"Local Outlier Factor", badge:"", params:"50 neighbours · contamination 0.10",
+  p:0.873, r:0.728, f1:0.794, tp:131, fp:19, fn:49, tn:1301, flagged:150,
+  verdict:"<b>Local Outlier Factor: F1 0.794, 19 false alarms.</b> Density-based detection confuses sparse-but-normal operating modes with faults, because GRAVITY's four modes have different densities. Same alert budget, noticeably more noise for the operator to inspect."},
+ {id:"svm", name:"One-Class SVM", badge:"", params:"RBF kernel · gamma scale · nu 0.10",
+  p:0.768, r:0.644, f1:0.701, tp:116, fp:35, fn:64, tn:1285, flagged:151,
+  verdict:"<b>One-Class SVM: F1 0.701, 35 false alarms.</b> One boundary cannot follow four separate mode shapes, so it encloses empty space between modes where faults hide, and must stay loose — hence the most false alarms and the most missed faults. (It flags 151 cycles, so its 10% budget is approximate.)"}
+];
+const FAULTS = [
+ {idx:1, name:"Weak grip / failed pick", recall:0.972, caught:"35/36",
+  desc:"Lift current delta ≈ 0.34 A vs ≈ 0.93 A normal — object never attached (FR14)."},
+ {idx:3, name:"Servo overload (stretched pose)", recall:0.972, caught:"35/36",
+  desc:"Heavy pick at 205–240 mm, beyond the 185 mm limit; J2 peak ≈ 1.31 A, above the 1.2 A rated current."},
+ {idx:5, name:"Magnet overheat", recall:0.944, caught:"34/36",
+  desc:"Magnet on 6.5–9.5 s with coil current decaying to ≈ 0.35 A (NFR15)."},
+ {idx:4, name:"Voltage sag", recall:0.639, caught:"23/36",
+  desc:"Bus voltage minimum ≈ 6.54 V vs ≈ 7.17 V normal — overlaps heavy-load variation.", weak:true},
+ {idx:2, name:"Object slip", recall:0.611, caught:"22/36",
+  desc:"Hardest fault: slipped object leaves an intermediate carry current resembling a lighter normal object.", weak:true}
+];
+const MODES = [
+ {name:"Light–compact", cycles:340, radius:"151.88 mm", carry:"1.78 A", lift:"0.69 A", j2:"0.73 A", time:"8.23 s", color:"var(--m0)"},
+ {name:"Light–extended", cycles:362, radius:"177.11 mm", carry:"1.96 A", lift:"0.73 A", j2:"0.85 A", time:"8.47 s", color:"var(--m1)"},
+ {name:"Heavy–compact", cycles:296, radius:"152.87 mm", carry:"2.18 A", lift:"1.09 A", j2:"0.90 A", time:"8.67 s", color:"var(--m2)"},
+ {name:"Heavy–extended", cycles:352, radius:"176.30 mm", carry:"2.41 A", lift:"1.19 A", j2:"1.04 A", time:"8.80 s", color:"var(--m3)"}
+];
+const FEATURES = [
+ ["pick_radius_mm","Commanded pose (controller)","Operating mode + stretched-pose overload","165.18","176.14"],
+ ["cycle_time_s","Controller clock","Retries / slow cycles","8.519","10.148"],
+ ["magnet_on_time_s","Controller clock","Magnet overheating (NFR15), retries","4.005","5.091"],
+ ["j2_peak_current_a","INA219 — shoulder servo","Shoulder load vs the 1.2 A rated current","0.880","0.899"],
+ ["carry_mean_current_a","INA219 — servo rail","Load signature (operating mode)","2.081","2.014"],
+ ["lift_current_delta_a","INA219 — carry minus return","Attachment evidence (FR3 / FR14)","0.925","0.799"],
+ ["carry_current_drop_a","INA219 — mid-carry step","Object-slip step change","0.050","0.118"],
+ ["servo_bus_voltage_min_v","INA219 — bus voltage","Voltage sag under load","7.166","7.004"],
+ ["magnet_mean_current_a","INA219 — magnet coil","Weak grip / coil-current decay","0.459","0.391"]
+];
+const INERTIA = [4050.0, 2041.4, 1317.2, 833.4, 698.9, 598.8];
+const FAULT_NAMES = ["Normal","Weak grip / failed pick","Object slip","Servo overload","Voltage sag","Magnet overheat"];
+
+/* ---------- method comparison + confusion matrix ---------- */
+const $ = id => document.getElementById(id);
+let selectedMethod = 0;
+function barRow(label, v, cls){
+  return '<div class="bar-row"><span class="bl">'+label+'</span>'+
+    '<span class="bar-track"><span class="bar-fill '+(cls||"")+'" style="display:block;width:'+(v*100).toFixed(1)+'%"></span></span>'+
+    '<span class="bv">'+v.toFixed(3)+'</span></div>';
+}
+function renderMethods(){
+  $("methodCards").innerHTML = METHODS.map((m,i)=>
+    '<button class="method" data-i="'+i+'" aria-pressed="'+(i===selectedMethod)+'">'+
+      '<span class="name">'+m.name+(m.badge?'<span class="badge">'+m.badge+'</span>':'')+'</span>'+
+      '<div class="params">'+m.params+'</div>'+
+      barRow("Precision",m.p)+barRow("Recall",m.r)+barRow("F1-score",m.f1,"f1")+
+    '</button>').join("");
+  document.querySelectorAll(".method").forEach(b=>b.addEventListener("click",()=>{
+    selectedMethod = +b.dataset.i; renderMethods(); renderCM();
+  }));
+  $("methodVerdict").innerHTML = METHODS[selectedMethod].verdict;
+}
+function renderCM(){
+  const m = METHODS[selectedMethod];
+  $("cmMethod").textContent = m.name;
+  $("cmTN").textContent = m.tn; $("cmFP").textContent = m.fp;
+  $("cmFN").textContent = m.fn; $("cmTP").textContent = m.tp;
+  $("stP").textContent = m.p.toFixed(3); $("stR").textContent = m.r.toFixed(3);
+  $("stF1").textContent = m.f1.toFixed(3); $("stFlag").textContent = m.flagged;
+}
+renderMethods(); renderCM();
+
+/* ---------- fault list + chips ---------- */
+let selectedFault = 0; // 0 = all
+function renderFaults(){
+  $("faultList").innerHTML = FAULTS.map(f=>
+    '<button class="fault'+(f.weak?" weak":"")+'" data-idx="'+f.idx+'" aria-pressed="'+(selectedFault===f.idx)+'">'+
+      '<span class="fn">'+f.name+'</span><span class="fr">'+f.recall.toFixed(3)+' · '+f.caught+'</span>'+
+      '<span class="track"><span class="fill" style="display:block;width:'+(f.recall*100).toFixed(1)+'%"></span></span>'+
+      '<span class="fd">'+f.desc+'</span></button>').join("");
+  document.querySelectorAll(".fault").forEach(b=>b.addEventListener("click",()=>{
+    const idx = +b.dataset.idx;
+    selectedFault = (selectedFault===idx) ? 0 : idx;
+    renderFaults(); renderChips(); drawAnomaly();
+  }));
+}
+function renderChips(){
+  const chips = [{idx:0,name:"All cycles"}].concat(FAULTS.map(f=>({idx:f.idx,name:f.name.split(" (")[0]})));
+  $("faultChips").innerHTML = chips.map(c=>
+    '<button class="chip" data-idx="'+c.idx+'" aria-pressed="'+(selectedFault===c.idx)+'">'+c.name+'</button>').join("");
+  document.querySelectorAll("#faultChips .chip").forEach(b=>b.addEventListener("click",()=>{
+    selectedFault = +b.dataset.idx; renderFaults(); renderChips(); drawAnomaly();
+  }));
+}
+renderFaults(); renderChips();
+
+/* ---------- mode cards ---------- */
+let selectedMode = -1;
+function renderModes(){
+  $("modeCards").innerHTML = MODES.map((m,i)=>
+    '<button class="mode-card" style="--mc:'+m.color+'" data-i="'+i+'" aria-pressed="'+(selectedMode===i)+'">'+
+      '<h3><span class="dot" style="background:'+m.color+'"></span>'+m.name+'</h3>'+
+      '<div class="count">'+m.cycles+' cycles · '+Math.round(m.cycles/1350*100)+'% of predicted-normal</div>'+
+      '<dl><dt>Pick radius</dt><dd>'+m.radius+'</dd>'+
+      '<dt>Carry current</dt><dd>'+m.carry+'</dd>'+
+      '<dt>Lift delta</dt><dd>'+m.lift+'</dd>'+
+      '<dt>J2 peak current</dt><dd>'+m.j2+'</dd>'+
+      '<dt>Cycle time</dt><dd>'+m.time+'</dd></dl></button>').join("");
+  document.querySelectorAll(".mode-card").forEach(b=>b.addEventListener("click",()=>{
+    const i = +b.dataset.i;
+    selectedMode = (selectedMode===i) ? -1 : i;
+    renderModes(); drawCluster();
+  }));
+  $("clusterLegend").innerHTML = MODES.map((m,i)=>
+    '<span><span class="dot" style="background:'+m.color+'"></span>'+m.name+' ('+m.cycles+')</span>').join("");
+}
+renderModes();
+
+/* ---------- features + composition ---------- */
+$("featureRows").innerHTML = FEATURES.map(f=>
+  '<tr><td><span class="fname">'+f[0]+'</span></td><td>'+f[1]+'</td><td class="why">'+f[2]+'</td>'+
+  '<td class="num" data-l="Normal mean">'+f[3]+'</td><td class="num" data-l="Anomalous mean">'+f[4]+'</td></tr>').join("");
+(function(){
+  const parts = [
+    {label:"Light–compact", n:330, c:"var(--m0)"},{label:"Light–extended", n:330, c:"var(--m1)"},
+    {label:"Heavy–compact", n:330, c:"var(--m2)"},{label:"Heavy–extended", n:330, c:"var(--m3)"},
+    {label:"Anomalous (5 fault types × 36)", n:180, c:"var(--bad)"}
+  ];
+  $("compStack").innerHTML = parts.map(p=>
+    '<div style="background:'+p.c+';width:'+(p.n/1500*100)+'%" title="'+p.label+': '+p.n+' cycles">'+(p.n>=300?p.n:"")+'</div>').join("");
+  $("compLegend").innerHTML = parts.map(p=>
+    '<span><span class="dot" style="background:'+p.c+'"></span><b>'+p.label+'</b> — '+p.n+' cycles ('+(p.n/1500*100).toFixed(0)+'%)</span>').join("");
+})();
+
+/* ---------- elbow chart ---------- */
+(function(){
+  const W=520,H=340,L=64,R=18,T=18,B=44, max=4400;
+  const x=k=>L+(k-1)/5*(W-L-R), y=v=>T+(1-v/max)*(H-T-B);
+  let s="";
+  [0,1000,2000,3000,4000].forEach(v=>{
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)" stroke-width="1"/>';
+    s+='<text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono">'+v+'</text>';
+  });
+  s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="'+
+     INERTIA.map((v,i)=>x(i+1)+","+y(v)).join(" ")+'"/>';
+  INERTIA.forEach((v,i)=>{
+    const k=i+1, hot = k===4;
+    s+='<circle class="elbow-pt" data-k="'+k+'" data-v="'+v+'" cx="'+x(k)+'" cy="'+y(v)+'" r="'+(hot?8:5.5)+
+       '" fill="'+(hot?"var(--amber)":"var(--panel)")+'" stroke="'+(hot?"var(--amber)":"var(--accent)")+'" stroke-width="2.5" style="cursor:pointer"/>';
+    s+='<text x="'+x(k)+'" y="'+(H-B+22)+'" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="IBM Plex Mono">'+k+'</text>';
+    if(hot) s+='<text x="'+x(k)+'" y="'+(y(v)-16)+'" text-anchor="middle" font-size="13" font-weight="700" fill="var(--amber)">K = 4 · elbow</text>';
+  });
+  s+='<text x="'+((L+W-R)/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="12" fill="var(--muted)">Number of clusters (K)</text>';
+  s+='<text x="16" y="'+(H/2)+'" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(-90 16 '+(H/2)+')">Inertia</text>';
+  $("elbowSvg").innerHTML = s;
+  document.querySelectorAll(".elbow-pt").forEach(c=>{
+    const show=()=>{ $("elbowNote").textContent =
+      "K = "+c.dataset.k+" → inertia "+(+c.dataset.v).toLocaleString("en-IN",{minimumFractionDigits:1})+
+      (c.dataset.k==="4" ? " — the elbow: gains flatten after this." : ""); };
+    c.addEventListener("mouseenter",show); c.addEventListener("click",show);
+  });
+})();
+
+/* ---------- scatter plots (real computed PCA points) ---------- */
+let anomalyView = "pred";
+$("viewPred").addEventListener("click",()=>setView("pred"));
+$("viewTrue").addEventListener("click",()=>setView("true"));
+function setView(v){
+  anomalyView=v;
+  $("viewPred").setAttribute("aria-pressed", v==="pred");
+  $("viewTrue").setAttribute("aria-pressed", v==="true");
+  drawAnomaly();
+}
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function setupCanvas(cv){
+  const dpr = window.devicePixelRatio||1, r = cv.getBoundingClientRect();
+  cv.width = r.width*dpr; cv.height = r.height*dpr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx, w:r.width, h:r.height};
+}
+function scales(pts,w,h){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+  const pad=26, px=(x1-x0)*0.04, py=(y1-y0)*0.04; x0-=px;x1+=px;y0-=py;y1+=py;
+  return { X:v=>pad+(v-x0)/(x1-x0)*(w-2*pad), Y:v=>h-pad-(v-y0)/(y1-y0)*(h-2*pad), x0,x1,y0,y1,pad };
+}
+function drawAxes(ctx,sc,w,h){
+  ctx.strokeStyle=cssVar("--line"); ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(sc.pad,sc.Y(0)); ctx.lineTo(w-sc.pad,sc.Y(0));
+  ctx.moveTo(sc.X(0),sc.pad); ctx.lineTo(sc.X(0),h-sc.pad);
+  ctx.stroke();
+}
+const anomalyState = {pts:[]};
+function drawAnomaly(){
+  if(!PTS) return;
+  const cv=$("anomalyCanvas"), {ctx,w,h}=setupCanvas(cv);
+  const sc=scales(PTS.a,w,h);
+  drawAxes(ctx,sc,w,h);
+  const normalC=cssVar("--accent"), badC=cssVar("--bad"), amberC=cssVar("--amber"), mutedC=cssVar("--muted");
+  anomalyState.pts=[]; anomalyState.sc=sc;
+  const draw=(p)=>{
+    const [x,y,pred,truth,fault]=p;
+    const isBad = anomalyView==="pred" ? pred===1 : truth===1;
+    const highlighted = selectedFault!==0 && fault===selectedFault;
+    const dim = selectedFault!==0 && !highlighted;
+    ctx.globalAlpha = dim ? 0.10 : (isBad||highlighted ? 0.92 : 0.45);
+    ctx.fillStyle = highlighted ? amberC : (isBad ? badC : normalC);
+    ctx.beginPath();
+    ctx.arc(sc.X(x),sc.Y(y),highlighted?4.2:(isBad?3.4:2.6),0,Math.PI*2);
+    ctx.fill();
+    if(!dim) anomalyState.pts.push({px:sc.X(x),py:sc.Y(y),p});
+  };
+  PTS.a.filter(p=>(anomalyView==="pred"?p[2]:p[3])===0).forEach(draw);
+  PTS.a.filter(p=>(anomalyView==="pred"?p[2]:p[3])===1).forEach(draw);
+  ctx.globalAlpha=1;
+  $("anomalyLegend").innerHTML = anomalyView==="pred"
+    ? '<span><span class="dot" style="background:'+normalC+'"></span>Predicted normal (1,350)</span>'+
+      '<span><span class="dot" style="background:'+badC+'"></span>Flagged anomalous (150)</span>'+
+      (selectedFault?'<span><span class="dot" style="background:'+amberC+'"></span>'+FAULT_NAMES[selectedFault]+' (36 true cycles)</span>':'')
+    : '<span><span class="dot" style="background:'+normalC+'"></span>Truly normal (1,320)</span>'+
+      '<span><span class="dot" style="background:'+badC+'"></span>Truly anomalous (180)</span>'+
+      (selectedFault?'<span><span class="dot" style="background:'+amberC+'"></span>'+FAULT_NAMES[selectedFault]+' (36)</span>':'');
+}
+const clusterState={pts:[]};
+function drawCluster(){
+  if(!PTS) return;
+  const cv=$("clusterCanvas"), {ctx,w,h}=setupCanvas(cv);
+  const sc=scales(PTS.c,w,h);
+  drawAxes(ctx,sc,w,h);
+  const colors=[cssVar("--m0"),cssVar("--m1"),cssVar("--m2"),cssVar("--m3")];
+  clusterState.pts=[];
+  PTS.c.forEach(p=>{
+    const dim = selectedMode!==-1 && p[2]!==selectedMode;
+    ctx.globalAlpha = dim?0.08:0.62;
+    ctx.fillStyle = colors[p[2]];
+    ctx.beginPath(); ctx.arc(sc.X(p[0]),sc.Y(p[1]),2.9,0,Math.PI*2); ctx.fill();
+    if(!dim) clusterState.pts.push({px:sc.X(p[0]),py:sc.Y(p[1]),p});
+  });
+  ctx.globalAlpha=1;
+}
+function hover(cv,tip,state,label){
+  const show=e=>{
+    const r=cv.getBoundingClientRect();
+    const t=e.touches?e.touches[0]:e;
+    const mx=t.clientX-r.left, my=t.clientY-r.top;
+    let best=null,bd=15*15;
+    state.pts.forEach(o=>{const d=(o.px-mx)**2+(o.py-my)**2; if(d<bd){bd=d;best=o;}});
+    if(best){
+      tip.textContent=label(best.p);
+      tip.style.left=best.px+"px"; tip.style.top=best.py+"px"; tip.style.opacity=1;
+    } else tip.style.opacity=0;
+  };
+  cv.addEventListener("mousemove",show);
+  cv.addEventListener("touchstart",show,{passive:true});
+  cv.addEventListener("mouseleave",()=>tip.style.opacity=0);
+}
+hover($("anomalyCanvas"),$("anomalyTip"),anomalyState,p=>
+  FAULT_NAMES[p[4]]+" · predicted "+(p[2]?"anomaly":"normal")+" · PC1 "+p[0].toFixed(2)+", PC2 "+p[1].toFixed(2));
+hover($("clusterCanvas"),$("clusterTip"),clusterState,p=>
+  MODES[p[2]].name+" · PC1 "+p[0].toFixed(2)+", PC2 "+p[1].toFixed(2));
+function redraw(){ drawAnomaly(); drawCluster(); }
+window.addEventListener("resize",redraw);
+if(window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redraw);
+redraw();
+</script>
+</body>
+</html>
